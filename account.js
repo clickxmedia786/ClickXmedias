@@ -1,6 +1,6 @@
 (function () {
-  const SUPABASE_URL = "https://zfjkgwvmikcmfmlshdyy.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_jGJhE8qyjazBC5dI-HQhVg_8XO8pwc6";
+  const SUPABASE_URL = "https://vdztmtrutazzldislrgl.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_xy5T3jpZjDLlcVV6pDyuPw_4_0GVPFg";
   const SESSION_KEY = "clickxmedia_supabase_session";
 
   try {

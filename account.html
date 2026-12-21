@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Login | ClickXmedia</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="favicon.png?v=2" />
+  <link rel="stylesheet" href="tailwind.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="stitch-theme.css" />
+</head>
+<body data-page="account" class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <div class="min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-40 bg-dark-surface text-dark-on-surface border-b border-dark-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="index.html" class="flex items-center gap-gutter-sm rounded-sm">
+          <img src="favicon.png" alt="" width="45" height="32" />
+          <span class="font-headline text-title-lg text-dark-on-surface tracking-tight">ClickXmedia</span>
+        </a>
+
+        <nav id="main-nav" aria-label="Main navigation" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="index.html" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Home</a>
+          <a href="services.html" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Services</a>
+          <a href="contact.html" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Contact</a>
+          <a href="account.html" aria-current="page" class="px-gutter-md py-gutter-sm rounded-full bg-dark-primary-container text-dark-on-primary-container font-body text-label-lg">Customer Login</a>
+        </nav>
+
+        <button id="mobile-nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant text-dark-on-surface">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section class="relative overflow-hidden bg-light-surface-container-low border-b border-light-outline-variant">
+        <canvas id="hero-pointer-canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+        <div class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-page-margin py-12">
+          <div class="max-w-2xl flex flex-col items-start gap-gutter-sm">
+            <div class="inline-flex items-center gap-gutter-sm px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-accent"></span>
+              <span class="font-label text-label-md text-light-on-surface-variant">CUSTOMER PORTAL</span>
+            </div>
+            <h1 class="font-display text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Your ClickXmedia account</h1>
+            <p class="font-body text-body-lg text-light-on-surface-variant">Sign in to check payment verification, access your assigned documents, and contact our team.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-xl mx-auto px-gutter-md md:px-page-margin py-section">
+        <div class="spotlight-card p-gutter-lg md:p-gutter-xl rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+          <div id="account-status" aria-live="polite"></div>
+
+          <div class="flex items-center gap-gutter-sm mb-gutter-lg" role="tablist" aria-label="Account options">
+            <button type="button" id="login-tab" class="btn btn-primary magnetic-btn" role="tab" aria-controls="login-panel">Sign in</button>
+            <button type="button" id="register-tab" class="btn btn-secondary magnetic-btn" role="tab" aria-controls="register-panel">Create account</button>
+          </div>
+
+          <section id="login-panel" role="tabpanel" aria-labelledby="login-tab">
+            <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-md">Welcome back</h2>
+            <form id="login-form" class="stitch-form flex flex-col gap-gutter-md">
+              <div class="form-group">
+                <label for="login-email">Email</label>
+                <input id="login-email" type="email" required autocomplete="email" />
+              </div>
+              <div class="form-group">
+                <label for="login-password">Password</label>
+                <input id="login-password" type="password" required autocomplete="current-password" />
+              </div>
+              <button type="submit" class="btn btn-primary magnetic-btn mt-gutter-xs w-full sm:w-auto self-start">Sign in</button>
+            </form>
+          </section>
+
+          <section id="register-panel" role="tabpanel" aria-labelledby="register-tab" hidden>
+            <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs">Create your account</h2>
+            <p class="muted-copy mb-gutter-md">Use the same email address you provided when arranging your service.</p>
+            <form id="register-form" class="stitch-form flex flex-col gap-gutter-md">
+              <div class="form-group">
+                <label for="register-name">Full name</label>
+                <input id="register-name" type="text" required autocomplete="name" maxlength="160" />
+              </div>
+              <div class="form-group">
+                <label for="register-email">Email</label>
+                <input id="register-email" type="email" required autocomplete="email" />
+              </div>
+              <div class="form-group">
+                <label for="register-password">Password</label>
+                <input id="register-password" type="password" required minlength="8" autocomplete="new-password" />
+              </div>
+              <div class="form-group">
+                <label for="register-confirm-password">Confirm password</label>
+                <input id="register-confirm-password" type="password" required minlength="8" autocomplete="new-password" />
+              </div>
+              <button type="submit" class="btn btn-primary magnetic-btn mt-gutter-xs w-full sm:w-auto self-start">Create account</button>
+            </form>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <p class="font-body text-body-md text-light-on-surface-variant">© <span id="year">2026</span> ClickXmedia. All rights reserved.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-gutter-lg">
+          <a href="index.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Home</a>
+          <a href="services.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Services</a>
+          <a href="contact.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Contact</a>
+          <a href="admin.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Company Login</a>
+        </nav>
+      </div>
+    </footer>
+
+  </div>
+  <script src="stitch-effects.js"></script>
+  <script src="app.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

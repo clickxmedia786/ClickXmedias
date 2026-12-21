@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact | ClickXmedia</title>
+  <link rel="icon" type="image/png" href="favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="favicon.png?v=2" />
+  <link rel="stylesheet" href="tailwind.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="stitch-theme.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-dark-surface text-dark-on-surface border-b border-dark-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="index.html" class="flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary rounded-sm">
+          <img src="favicon.png" alt="" width="45" height="32" />
+          <span class="font-headline text-title-lg text-dark-on-surface tracking-tight">ClickXmedia</span>
+        </a>
+
+        <nav id="main-nav" aria-label="Primary" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="index.html" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant transition-colors duration-state-change hover:text-dark-on-surface">Home</a>
+          <a href="services.html" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant transition-colors duration-state-change hover:text-dark-on-surface">Services</a>
+          <a href="services.html#get-started" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant transition-colors duration-state-change hover:text-dark-on-surface">How it works</a>
+          <a href="contact.html" aria-current="page" class="px-gutter-md py-gutter-sm rounded-full bg-dark-primary-container text-dark-on-primary-container font-body text-label-lg">Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <a href="account.html" class="magnetic-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-dark-primary text-dark-on-primary font-body text-label-lg hover:bg-light-inverse-primary">
+            Customer Login
+          </a>
+          <button id="mobile-nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Hero Banner -->
+      <section class="relative overflow-hidden bg-light-surface-container-low border-b border-light-outline-variant">
+        <canvas id="hero-pointer-canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+        <div class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section">
+          <div class="max-w-3xl flex flex-col items-start gap-gutter-md">
+            <div class="inline-flex items-center gap-gutter-sm px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-accent"></span>
+              <span class="font-label text-label-md text-light-on-surface-variant">GET IN TOUCH</span>
+            </div>
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Contact ClickXmedia</h1>
+            <p class="font-body text-body-lg text-light-on-surface-variant">
+              Share your store details and select the service you are interested in. All fields below are required.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact Form Card -->
+      <section class="max-w-4xl mx-auto px-gutter-md md:px-page-margin py-section flex flex-col gap-gutter-lg">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div class="spotlight-card p-gutter-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+            <span class="font-label text-label-sm text-light-primary">CALL</span>
+            <p class="font-body text-title-md text-light-on-surface mt-1">9835799312</p>
+          </div>
+          <div class="spotlight-card p-gutter-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+            <span class="font-label text-label-sm text-light-primary">WHATSAPP</span>
+            <p class="font-body text-title-md text-light-on-surface mt-1">7543013634</p>
+            <a href="https://wa.me/917543013634?text=Hi%20ClickXmedia%2C%20I%27m%20interested%20in%20your%20services.%20Please%20contact%20me%20about%20my%20business."
+               target="_blank" rel="noopener noreferrer"
+               class="mt-3 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded-full bg-green-500 text-white font-body text-label-lg hover:bg-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              Chat on WhatsApp
+            </a>
+          </div>
+          <div class="spotlight-card p-gutter-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+            <span class="font-label text-label-sm text-light-primary">EMAIL</span>
+            <p class="font-body text-title-md text-light-on-surface mt-1">clickxmedia786@gmail.com</p>
+          </div>
+        </div>
+
+        <div class="spotlight-card p-gutter-lg md:p-gutter-xl rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+          <div id="form-status"></div>
+
+          <form id="contact-form" class="stitch-form flex flex-col gap-gutter-lg" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="name">Name <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="name" name="name" type="text" required autocomplete="name" />
+                <span id="name-error" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="businessName">Brand / Business name <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="businessName" name="businessName" type="text" required autocomplete="organization" />
+                <span id="businessName-error" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="email">Email <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="email" name="email" type="email" required autocomplete="email" />
+                <span id="email-error" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="phone">Phone number <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="phone" name="phone" type="tel" required autocomplete="tel" />
+                <span id="phone-error" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group full">
+                <label>Services of interest (select one or more) <span class="required-mark" aria-hidden="true">*</span></label>
+                <div class="checkbox-grid" role="group" aria-label="Services of interest">
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Order processing and verification" data-service-id="order-processing-verification" />
+                    <span>Order processing and verification</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Branding" data-service-id="branding" />
+                    <span>Branding</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Customer support" data-service-id="customer-support" />
+                    <span>Customer support</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Marketing and ads support" data-service-id="marketing-ads-support" />
+                    <span>Marketing and ads support</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Complete E-Com Management" data-service-id="complete-ecom-management" />
+                    <span>Complete E-Com Management</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="AI Ads Video" data-service-id="ai-ads-video" />
+                    <span>AI Ads Video</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Short / Reel Video Editing" data-service-id="short-reel-video-editing" />
+                    <span>Short / Reel Video Editing</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Long Video Editing" data-service-id="long-video-editing" />
+                    <span>Long Video Editing</span>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" name="services" value="Video Shoot &amp; Editing" data-service-id="video-shoot-editing" />
+                    <span>Video Shoot &amp; Editing</span>
+                  </label>
+                </div>
+                <span id="services-error" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group full">
+                <label for="message">Message <span class="required-mark" aria-hidden="true">*</span></label>
+                <textarea id="message" name="message" rows="5" required placeholder="Tell us about your store and what you need help with..."></textarea>
+                <span id="message-error" class="field-error" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div>
+              <button type="submit" class="magnetic-btn inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full bg-light-primary text-light-on-primary font-body text-label-lg shadow-sm hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+                Send message
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          © <span id="year">2026</span> ClickXmedia. All rights reserved.
+        </p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-gutter-lg">
+          <a href="index.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Home</a>
+          <a href="services.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Services</a>
+          <a href="contact.html" class="font-body text-label-lg text-light-on-surface hover:text-light-primary transition-colors duration-state-change">Contact</a>
+          <a href="admin.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Company Login</a>
+        </nav>
+      </div>
+    </footer>
+
+  </div>
+  <script src="stitch-effects.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

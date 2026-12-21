@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account | ClickXmedia</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="favicon.png?v=2" />
+  <link rel="stylesheet" href="tailwind.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="stitch-theme.css" />
+</head>
+<body data-page="customer-portal" class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <div class="min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-40 bg-dark-surface text-dark-on-surface border-b border-dark-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="index.html" class="flex items-center gap-gutter-sm rounded-sm">
+          <img src="favicon.png" alt="" width="45" height="32" />
+          <span class="font-headline text-title-lg text-dark-on-surface tracking-tight">ClickXmedia</span>
+        </a>
+
+        <nav id="main-nav" aria-label="Account navigation" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="#account-home" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Overview</a>
+          <a href="#payment-details" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Payment details</a>
+          <a href="#google-sheets" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Google Sheets</a>
+          <a href="#customer-requests" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Requests</a>
+          <a href="#customer-chat" id="chat-nav-link" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface" hidden>Chat</a>
+          <button type="button" id="portal-logout" class="btn btn-outline-light btn-sm">Sign out</button>
+        </nav>
+
+        <button id="mobile-nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant text-dark-on-surface">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section id="account-home" class="relative overflow-hidden bg-light-surface-container-low border-b border-light-outline-variant">
+        <canvas id="hero-pointer-canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+        <div class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-page-margin py-12">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col items-start gap-gutter-sm">
+              <div class="inline-flex items-center gap-gutter-sm px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-accent"></span>
+                <span class="font-label text-label-md text-light-on-surface-variant">CUSTOMER ACCOUNT</span>
+              </div>
+              <h1 class="font-display text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Welcome, <span id="portal-name">customer</span></h1>
+              <p id="portal-email" class="font-body text-body-md text-light-on-surface-variant"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <div class="px-gutter-lg py-gutter-sm rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+                <span class="block font-label text-label-sm text-light-on-surface-variant">PAYMENT STATUS</span>
+                <strong id="overview-status" class="font-body text-title-md text-light-on-surface">Loading…</strong>
+              </div>
+              <a href="#payment-details" class="btn btn-primary magnetic-btn">View payment details</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section flex flex-col gap-section">
+        <div id="portal-status" aria-live="polite"></div>
+
+        <!-- Payment Details -->
+        <section id="payment-details" class="flex flex-col gap-gutter-lg">
+          <div class="section-heading-row">
+            <div>
+              <span class="service-tag mb-2">PAYMENT</span>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Payment details</h2>
+            </div>
+            <button type="button" id="download-payment" class="btn btn-secondary btn-sm" disabled>Download payment details</button>
+          </div>
+          <div class="card">
+            <div id="payment-summary"></div>
+            <p id="payment-rejection" class="payment-rejection" role="status"></p>
+          </div>
+          <form id="payment-form" class="card stitch-form flex flex-col gap-gutter-lg">
+            <div>
+              <h3 id="payment-form-title" class="font-headline text-title-lg text-light-on-surface">Submit your payment details</h3>
+              <p class="muted-copy">Your details are private to your account and ClickXmedia admins.</p>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="payment-name">Full name</label>
+                <input id="payment-name" required maxlength="160" autocomplete="name" />
+              </div>
+              <div class="form-group">
+                <label for="payment-email">Email</label>
+                <input id="payment-email" type="email" required autocomplete="email" />
+              </div>
+              <div class="form-group">
+                <label for="payment-phone">Phone number</label>
+                <input id="payment-phone" type="tel" required maxlength="40" autocomplete="tel" />
+              </div>
+              <div class="form-group full">
+                <label>Service purchased (select one or more)</label>
+                <div id="payment-service-group" class="checkbox-group">
+                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Order processing and verification" /> <span>Order processing and verification</span></label>
+                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Branding" /> <span>Branding</span></label>
+                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Customer support" /> <span>Customer support</span></label>
+                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Marketing and ads support" /> <span>Marketing and ads support</span></label>
+                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Other" /> <span>Other</span></label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="payment-amount">Payment amount</label>
+                <input id="payment-amount" type="number" min="0.01" step="0.01" required />
+              </div>
+              <div class="form-group">
+                <label for="payment-currency">Currency (ISO code)</label>
+                <input id="payment-currency" required maxlength="3" value="INR" />
+              </div>
+              <div class="form-group">
+                <label for="payment-reference">Transaction/reference ID</label>
+                <input id="payment-reference" required maxlength="160" />
+              </div>
+              <div class="form-group">
+                <label for="payment-date">Payment date</label>
+                <input id="payment-date" type="date" required />
+              </div>
+              <div class="form-group full">
+                <label for="payment-notes">Notes (optional)</label>
+                <textarea id="payment-notes" maxlength="2000" rows="3"></textarea>
+              </div>
+            </div>
+            <div>
+              <button type="submit" id="payment-submit" class="btn btn-primary magnetic-btn">Submit for verification</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Google Sheets -->
+        <section id="google-sheets" class="flex flex-col gap-gutter-md">
+          <div>
+            <span class="service-tag mb-2">DOCUMENTS</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Your Google Sheets</h2>
+            <p class="muted-copy">Only documents assigned to your confirmed account are shown here. Google sharing permissions still apply.</p>
+          </div>
+          <div id="confirmed-content" hidden>
+            <div id="sheets-list" class="sheet-grid"></div>
+          </div>
+          <div id="chat-locked" class="card">
+            <strong class="block text-light-on-surface mb-1">Access unlocks after payment verification.</strong>
+            <p class="muted-copy">Once the admin confirms your payment, assigned Google Sheets and customer chat will appear here.</p>
+          </div>
+        </section>
+
+        <!-- Requests -->
+        <section id="customer-requests" class="flex flex-col gap-gutter-lg">
+          <div>
+            <span class="service-tag mb-2">SUPPORT</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Your requests</h2>
+            <p class="muted-copy">Submit a request and follow its status and replies here.</p>
+          </div>
+          <form id="request-form" class="card stitch-form flex flex-col gap-gutter-md">
+            <h3 class="font-headline text-title-lg text-light-on-surface">Raise a request</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="request-category">Category</label>
+                <select id="request-category" required>
+                  <option value="general">General support</option>
+                  <option value="payment">Payment issue</option>
+                  <option value="google_sheet">Google Sheet access</option>
+                  <option value="service_change">Service change</option>
+                  <option value="billing">Billing correction</option>
+                  <option value="technical">Technical issue</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="request-contact">Preferred response method</label>
+                <select id="request-contact" required>
+                  <option value="email">Email</option>
+                  <option value="phone">Phone</option>
+                  <option value="chat">Customer chat</option>
+                </select>
+              </div>
+              <div class="form-group full">
+                <label for="request-subject">Subject</label>
+                <input id="request-subject" required maxlength="180" />
+              </div>
+              <div class="form-group full">
+                <label for="request-description">Description</label>
+                <textarea id="request-description" required maxlength="4000" rows="4"></textarea>
+              </div>
+              <div class="form-group full">
+                <label for="request-reference">Transaction/reference ID (optional)</label>
+                <input id="request-reference" maxlength="160" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 text-sm text-light-on-surface-variant cursor-pointer">
+              <input type="checkbox" required class="rounded text-light-primary" />
+              <span>I agree that ClickXmedia may use these details to respond to my request.</span>
+            </label>
+            <div>
+              <button type="submit" class="btn btn-primary magnetic-btn">Submit request</button>
+            </div>
+          </form>
+          <div id="requests-list" class="request-list"></div>
+        </section>
+
+        <!-- Chat -->
+        <section id="customer-chat" class="flex flex-col gap-gutter-md">
+          <div class="section-heading-row">
+            <div>
+              <span class="service-tag mb-2">SUPPORT</span>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Chat with ClickXmedia</h2>
+            </div>
+            <span class="muted-copy">Available for confirmed customers</span>
+          </div>
+          <div class="card">
+            <div id="chat-list" class="chat-list" aria-live="polite"></div>
+            <form id="chat-form" class="chat-form">
+              <label class="visually-hidden" for="chat-message">Message</label>
+              <textarea id="chat-message" required maxlength="2000" rows="2" placeholder="Write a message…"></textarea>
+              <button type="submit" class="btn btn-primary magnetic-btn self-start">Send</button>
+            </form>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <p class="font-body text-body-md text-light-on-surface-variant">© <span id="year">2026</span> ClickXmedia. All rights reserved.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-gutter-lg">
+          <a href="index.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Home</a>
+          <a href="contact.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Contact</a>
+          <a href="admin.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Company Login</a>
+        </nav>
+      </div>
+    </footer>
+
+  </div>
+  <script src="stitch-effects.js"></script>
+  <script src="app.js"></script>
+  <script src="account.js"></script>
+  <script src="portal.js"></script>
+</body>
+</html>

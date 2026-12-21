@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Company Login | ClickXmedia</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="favicon.png?v=2" />
+  <link rel="stylesheet" href="tailwind.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="stitch-theme.css" />
+</head>
+<body data-page="admin" class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <div class="min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-40 bg-dark-surface text-dark-on-surface border-b border-dark-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="index.html" class="flex items-center gap-gutter-sm rounded-sm">
+          <img src="favicon.png" alt="" width="45" height="32" />
+          <span class="font-headline text-title-lg text-dark-on-surface tracking-tight">ClickXmedia</span>
+        </a>
+
+        <nav id="main-nav" aria-label="Company navigation" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="#admin-dashboard" id="admin-dashboard-link" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface" hidden>Dashboard</a>
+          <button type="button" class="btn btn-outline-light btn-sm" id="admin-refresh" hidden>Refresh</button>
+          <button type="button" class="btn btn-outline-light btn-sm" id="admin-signout" hidden>Sign out</button>
+        </nav>
+
+        <button id="mobile-nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant text-dark-on-surface">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="admin-dashboard" class="flex-1">
+
+      <!-- Admin Login View -->
+      <section id="admin-login-section" class="max-w-lg mx-auto px-gutter-md md:px-page-margin py-section">
+        <div class="spotlight-card p-gutter-lg md:p-gutter-xl rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <span class="service-tag self-start">RESTRICTED ACCESS</span>
+          <h1 class="font-display text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Company Login</h1>
+          <p class="muted-copy">Sign in with an authorized ClickXmedia company account. Customer accounts cannot access this dashboard.</p>
+          <div id="admin-login-status" aria-live="polite"></div>
+          <form id="admin-login-form" class="stitch-form flex flex-col gap-gutter-md">
+            <div class="form-group">
+              <label for="admin-login-email">Company email</label>
+              <input id="admin-login-email" type="email" required autocomplete="username" />
+            </div>
+            <div class="form-group">
+              <label for="admin-login-password">Password</label>
+              <input id="admin-login-password" type="password" required autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn btn-primary magnetic-btn self-start">Company Login</button>
+          </form>
+          <p class="text-sm"><a href="account.html" class="font-semibold text-light-primary hover:underline">Go to customer sign in</a></p>
+        </div>
+      </section>
+
+      <!-- Admin Dashboard Content -->
+      <div id="admin-dashboard-content" hidden>
+        <section class="relative overflow-hidden bg-light-surface-container-low border-b border-light-outline-variant">
+          <canvas id="hero-pointer-canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+          <div class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-page-margin py-12 flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+            <div class="flex flex-col items-start gap-gutter-xs">
+              <span class="font-label text-label-md text-light-primary">CLICKXMEDIA ADMIN</span>
+              <h1 class="font-display text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Company dashboard</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant">Payment review, customer access, requests, and confirmed-customer chat.</p>
+            </div>
+            <p class="text-sm text-light-on-surface-variant">Signed in as <strong id="admin-email" class="text-light-on-surface">…</strong></p>
+          </div>
+        </section>
+
+        <section class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section flex flex-col gap-gutter-lg">
+          <div id="admin-status" aria-live="polite"></div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">CUSTOMERS</span><strong id="count-all" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
+            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">UNCONFIRMED</span><strong id="count-pending" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
+            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">CONFIRMED</span><strong id="count-confirmed" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
+            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">OPEN REQUESTS</span><strong id="count-open-requests" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm" id="customer-tabs" role="tablist" aria-label="Customer payment status">
+            <button type="button" class="btn btn-primary btn-sm" data-admin-tab="pending" role="tab" aria-selected="true">Unconfirmed</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="confirmed" role="tab" aria-selected="false">Confirmed</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="rejected" role="tab" aria-selected="false">Rejected</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="all" role="tab" aria-selected="false">All customers</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="requests" role="tab" aria-selected="false">Customer requests <span class="tab-alert-dot" id="requests-alert-dot" hidden aria-label="New requests"></span></button>
+          </div>
+
+          <section id="admin-customer-section" class="flex flex-col gap-gutter-lg">
+            <div class="form-group max-w-md">
+              <label for="customer-search">Search by name, email, phone, or transaction ID</label>
+              <input id="customer-search" type="search" placeholder="Search customers…" />
+            </div>
+            <div id="admin-customer-list" class="admin-customer-list"></div>
+            <section id="customer-detail" class="card" hidden></section>
+            <section id="admin-chat-panel" class="card floating-chat-popup" hidden>
+              <div class="section-heading-row floating-chat-header mb-2">
+                <h2 id="admin-chat-title" class="font-headline text-title-lg text-light-on-surface">Customer chat</h2>
+                <button type="button" class="btn btn-secondary btn-sm" id="admin-chat-close" aria-label="Close chat">✕</button>
+              </div>
+              <div id="admin-chat-list" class="chat-list" aria-live="polite"></div>
+              <form id="admin-chat-form" class="chat-form">
+                <label class="visually-hidden" for="admin-chat-message">Message</label>
+                <textarea id="admin-chat-message" required maxlength="2000" rows="2" placeholder="Write a message…"></textarea>
+                <button type="submit" class="btn btn-primary magnetic-btn self-start">Send</button>
+              </form>
+            </section>
+          </section>
+
+          <section id="admin-request-section" class="flex flex-col gap-gutter-lg" hidden>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+              <div class="form-group">
+                <label for="request-search">Search customer or subject</label>
+                <input id="request-search" type="search" placeholder="Name, email, or subject…" />
+              </div>
+              <div class="form-group">
+                <label for="request-filter-status">Status</label>
+                <select id="request-filter-status">
+                  <option value="">All statuses</option>
+                  <option value="open">Open</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="waiting_for_customer">Waiting for Customer</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="request-filter-category">Category</label>
+                <select id="request-filter-category">
+                  <option value="">All categories</option>
+                  <option value="general">General</option>
+                  <option value="payment">Payment</option>
+                  <option value="google_sheet">Google Sheet</option>
+                  <option value="service_change">Service change</option>
+                  <option value="billing">Billing</option>
+                  <option value="technical">Technical</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div id="admin-request-list" class="admin-customer-list"></div>
+          </section>
+        </section>
+      </div>
+    </main>
+
+    <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <p class="font-body text-body-md text-light-on-surface-variant">© <span id="year">2026</span> ClickXmedia. All rights reserved.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-gutter-lg">
+          <a href="index.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Website</a>
+          <a href="contact.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Contact</a>
+          <a href="admin.html" class="font-body text-label-lg text-light-on-surface hover:text-light-primary">Company Login</a>
+        </nav>
+      </div>
+    </footer>
+
+  </div>
+  <script src="stitch-effects.js"></script>
+  <script src="app.js"></script>
+  <script src="account.js"></script>
+  <script src="admincode.js"></script>
+</body>
+</html>

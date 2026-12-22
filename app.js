@@ -269,7 +269,7 @@
           services: selectedServices,
           message: values.message
         });
-
+        if (typeof fbq === "function") fbq("track", "Lead");
         contactForm.reset();
         if (statusBox) {
           statusBox.innerHTML =

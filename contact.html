@@ -282,20 +282,7 @@ fbq('track','PageView');
       }
     }
 
-    // Preserve the original required Message field and existing database.
-    if (!message.value.trim()) return;
-    const originalMessage = message.value;
-    const combinedMessage = originalMessage + '\n\nBusiness details:\n' +
-      'Online selling status: ' + status.value + '\n' +
-      'Business type: ' + type.value + '\n' +
-      'Store link: ' + (url.value.trim() || 'Not provided');
-
-    message.value = combinedMessage;
-    // The existing handler reads the value synchronously.
-    queueMicrotask(() => {
-      if (message.value === combinedMessage) message.value = originalMessage;
-    });
-  }, true);
+  },  true);
 })();
 </script>
 </body>

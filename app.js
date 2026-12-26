@@ -267,7 +267,10 @@
           email: values.email,
           phone: values.phone,
           services: selectedServices,
-          message: values.message
+          message: values.message,
+          online_selling_status: document.getElementById("cxmStoreStatus")?.value.trim() || null,
+          business_type: document.getElementById("cxmBusinessType")?.value.trim() || null,
+          store_url: document.getElementById("cxmStoreUrl")?.value.trim() || null
         });
         if (typeof fbq === "function") fbq("track", "Lead");
         contactForm.reset();

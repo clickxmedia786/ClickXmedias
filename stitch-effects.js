@@ -198,3 +198,133 @@
     yearEl.textContent = String(new Date().getFullYear());
   }
 })();
+
+(function () { if (document.getElementById('cartoon-drop-layer')) return; var fxStyle = document.createElement('style'); fxStyle.textContent = '#cartoon-drop-layer{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}.cartoon-drop-item{position:absolute;top:0;left:0;width:56px;height:56px;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 8px 12px rgba(26,27,35,.18))}.cartoon-pop-ring{position:absolute;width:24px;height:24px;border-radius:9999px;border:3px solid #1D4ED8;pointer-events:none;transform:translate3d(-50%,-50%,0) scale(.4);opacity:.9;animation:cartoonPopRing 420ms cubic-bezier(.22,1,.36,1) forwards}@keyframes cartoonPopRing{to{transform:translate3d(-50%,-50%,0) scale(3.2);opacity:0}}#toggle-drop-fx{position:fixed;bottom:16px;left:16px;z-index:51;border:1px solid #1D4ED8;border-radius:9999px;padding:8px 12px;background:#fff;color:#1D4ED8;font:600 12px sans-serif;cursor:pointer}'; document.head.appendChild(fxStyle); var fxLayer = document.createElement('div'); fxLayer.id = 'cartoon-drop-layer'; fxLayer.setAttribute('aria-hidden', 'true'); document.body.appendChild(fxLayer); var fxToggle = document.createElement('button'); fxToggle.id = 'toggle-drop-fx'; fxToggle.type = 'button'; var fxOn = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); fxToggle.setAttribute('aria-label', 'Toggle cartoon click effects'); fxToggle.setAttribute('aria-pressed', String(fxOn)); fxToggle.innerHTML = '<span>FX: ' + (fxOn ? 'On' : 'Off') + '</span>'; document.body.appendChild(fxToggle);
+               var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 0. Cartoon Mouse-Hover Drop Physics (Yellow Bag, Add-to-Cart, Cartoon Phone, Cartoon Product)
+      var dropLayer = document.getElementById('cartoon-drop-layer');
+      var dropCounterEl = document.getElementById('drop-counter');
+      var toggleBtn = document.getElementById('toggle-drop-fx');
+      var dropEnabled = !prefersReduced;
+      var dropCount = 0;
+      var lastSpawn = 0;
+      var activeDrops = [];
+      var maxDrops = 24;
+
+      var cartoonSvgs = [
+        // 1. Yellow Shopping Bag (Cartoon)
+        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M17 16V13C17 9.134 20.134 6 24 6C27.866 6 31 9.134 31 13V16" stroke="#1A1B23" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<rect x="9" y="15" width="30" height="26" rx="6" fill="#FACC15" stroke="#1A1B23" stroke-width="2.6"/>' +
+          '<path d="M19 23C19 25.5 21.2 27.5 24 27.5C26.8 27.5 29 25.5 29 23" stroke="#1A1B23" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="19" cy="20" r="1.6" fill="#1A1B23"/><circle cx="29" cy="20" r="1.6" fill="#1A1B23"/>' +
+        '</svg>',
+        // 2. Add to Cart Logo (Cartoon)
+        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M7 11H12L16 30H35L39 17H14" fill="#DBEAFE" stroke="#1A1B23" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<circle cx="18.5" cy="37" r="3.2" fill="#FACC15" stroke="#1A1B23" stroke-width="2.4"/>' +
+          '<circle cx="32.5" cy="37" r="3.2" fill="#FACC15" stroke="#1A1B23" stroke-width="2.4"/>' +
+          '<circle cx="35" cy="12" r="7" fill="#1D4ED8" stroke="#1A1B23" stroke-width="2.2"/>' +
+          '<path d="M35 9V15M32 12H38" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>' +
+        '</svg>',
+        // 3. Cartoon Phone Photo
+        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect x="13" y="5" width="22" height="38" rx="5" fill="#1D4ED8" stroke="#1A1B23" stroke-width="2.6"/>' +
+          '<rect x="16.5" y="10" width="15" height="24" rx="2.5" fill="#FFFFFF" stroke="#1A1B23" stroke-width="1.8"/>' +
+          '<circle cx="24" cy="38.5" r="1.8" fill="#FACC15"/>' +
+          '<path d="M20 22L23 25L29 18.5" stroke="#16A34A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>',
+        // 4. Cartoon Product Box / Tag
+        '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect x="9" y="14" width="30" height="25" rx="5" fill="#FB923C" stroke="#1A1B23" stroke-width="2.6"/>' +
+          '<path d="M9 21H39" stroke="#1A1B23" stroke-width="2.4"/>' +
+          '<rect x="20" y="14" width="8" height="25" fill="#FACC15" stroke="#1A1B23" stroke-width="2.2"/>' +
+          '<path d="M24 14C20.5 14 17 11.5 17 9C17 7 18.8 6 20.5 6C22.5 6 24 8.5 24 14Z" fill="#FACC15" stroke="#1A1B23" stroke-width="2.2"/>' +
+          '<path d="M24 14C27.5 14 31 11.5 31 9C31 7 29.2 6 27.5 6C25.5 6 24 8.5 24 14Z" fill="#FACC15" stroke="#1A1B23" stroke-width="2.2"/>' +
+        '</svg>'
+      ];
+
+      function spawnCartoonDrop(clientX, clientY, svgIndex, vxOverride, vyOverride) {
+        if (!dropLayer || !dropEnabled) return;
+        if (activeDrops.length >= maxDrops) {
+          var oldest = activeDrops.shift();
+          if (oldest && oldest.el.parentNode) oldest.el.parentNode.removeChild(oldest.el);
+        }
+
+        var el = document.createElement('div');
+        el.className = 'cartoon-drop-item';
+        var idx = typeof svgIndex === 'number' ? svgIndex % cartoonSvgs.length : Math.floor(Math.random() * cartoonSvgs.length);
+        el.innerHTML = cartoonSvgs[idx];
+        dropLayer.appendChild(el);
+
+        var item = {
+          el: el,
+          x: clientX - 28 + (Math.random() - 0.5) * 16,
+          y: clientY - 28,
+          vx: typeof vxOverride === 'number' ? vxOverride : (Math.random() - 0.5) * 3.6,
+          vy: typeof vyOverride === 'number' ? vyOverride : (-5.2 - Math.random() * 2.4),
+          rot: (Math.random() - 0.5) * 28,
+          vrot: (Math.random() - 0.5) * 7,
+          life: 1
+        };
+        activeDrops.push(item);
+
+        dropCount += 1;
+        if (dropCounterEl) dropCounterEl.textContent = String(dropCount);
+      }
+
+      function spawnCartoonBurst(clientX, clientY) {
+        if (!dropEnabled || !dropLayer) return;
+        var ring = document.createElement('div');
+        ring.className = 'cartoon-pop-ring';
+        ring.style.left = clientX + 'px';
+        ring.style.top = clientY + 'px';
+        dropLayer.appendChild(ring);
+        window.setTimeout(function () {
+          if (ring.parentNode) ring.parentNode.removeChild(ring);
+        }, 450);
+
+        var velocities = [-4.2, -1.6, 1.6, 4.2];
+        for (var i = 0; i < cartoonSvgs.length; i++) {
+          spawnCartoonDrop(clientX, clientY, i, velocities[i] + (Math.random() - 0.5) * 0.9, -5.6 - Math.random() * 2.6);
+        }
+      }
+
+      function tickDrops() {
+        for (var i = activeDrops.length - 1; i >= 0; i--) {
+          var d = activeDrops[i];
+          d.vy += 0.34;
+          d.x += d.vx;
+          d.y += d.vy;
+          d.rot += d.vrot;
+          d.life -= 0.016;
+
+          if (d.life <= 0 || d.y > window.innerHeight + 60) {
+            if (d.el.parentNode) d.el.parentNode.removeChild(d.el);
+            activeDrops.splice(i, 1);
+          } else {
+            d.el.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px, ' + d.y.toFixed(1) + 'px, 0) rotate(' + d.rot.toFixed(1) + 'deg) scale(' + (0.75 + d.life * 0.25).toFixed(2) + ')';
+            d.el.style.opacity = Math.min(1, d.life * 1.4).toFixed(2);
+          }
+        }
+        window.requestAnimationFrame(tickDrops);
+      }
+
+      if (!prefersReduced) {
+        window.addEventListener('click', function (e) {
+          if (toggleBtn && toggleBtn.contains(e.target)) return;
+          spawnCartoonBurst(e.clientX, e.clientY);
+        });
+        window.requestAnimationFrame(tickDrops);
+      }
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          dropEnabled = !dropEnabled;
+          toggleBtn.setAttribute('aria-pressed', String(dropEnabled));
+          var label = toggleBtn.querySelector('span');
+          if (label) label.textContent = dropEnabled ? 'FX: On' : 'FX: Off';
+        });
+      }
+})();

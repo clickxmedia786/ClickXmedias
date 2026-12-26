@@ -5,6 +5,7 @@ const root = path.resolve(__dirname, "..");
 const output = path.join(root, "dist");
 const files = [
   "index.html",
+  "ClickXMedia_Final_Ad_720p.mp4",
   "services.html",
   "contact.html",
   "account.html",

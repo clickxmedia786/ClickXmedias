@@ -205,5 +205,98 @@ fbq('track','PageView');
   </div>
   <script src="stitch-effects.js"></script>
   <script src="app.js"></script>
+    <script>
+(function () {
+  const form = document.getElementById('contact-form');
+  const message = document.getElementById('message');
+  if (!form || !message || document.getElementById('cxmStoreStatus')) return;
+
+  message.closest('.form-group').insertAdjacentHTML('beforebegin', `
+    <div class="form-group">
+      <label for="cxmStoreStatus">Do you currently sell online? *</label>
+      <select id="cxmStoreStatus" required>
+        <option value="">Select an option</option>
+        <option value="Own website">Yes, through my own website</option>
+        <option value="Marketplace or social media">Yes, through a marketplace or social media</option>
+        <option value="Preparing to launch">I am preparing to launch</option>
+        <option value="Not an online seller">No, I need other services</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="cxmBusinessType">What type of business do you run? *</label>
+      <select id="cxmBusinessType" required>
+        <option value="">Select business type</option>
+        <option>Dropshipping</option>
+        <option>Own brand / own products</option>
+        <option>E-commerce reseller</option>
+        <option>Offline business</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="form-group full">
+      <label for="cxmStoreUrl">Website / online store link</label>
+      <input id="cxmStoreUrl" type="url"
+        placeholder="https://yourstore.com" autocomplete="url">
+      <small>Required if you already sell online; otherwise optional.</small>
+    </div>
+  `);
+
+  const status = document.getElementById('cxmStoreStatus');
+  const type = document.getElementById('cxmBusinessType');
+  const url = document.getElementById('cxmStoreUrl');
+
+  function updateRequired() {
+    url.required = ['Own website', 'Marketplace or social media']
+      .includes(status.value);
+  }
+
+  status.addEventListener('change', updateRequired);
+  form.addEventListener('reset', () => setTimeout(updateRequired, 0));
+  updateRequired();
+
+  // Run before the existing form submission handler.
+  form.addEventListener('submit', function (event) {
+    updateRequired();
+    url.setCustomValidity('');
+    if (url.value.trim()) {
+      const value = url.value.trim();
+      try {
+        const parsed = new URL(/^https?:\/\//i.test(value)
+          ? value : 'https://' + value);
+        if (!['http:', 'https:'].includes(parsed.protocol) ||
+            !parsed.hostname.includes('.') || parsed.username ||
+            parsed.password) throw new Error('Invalid URL');
+        url.value = parsed.href;
+      } catch {
+        url.setCustomValidity('Please enter a valid website or store URL.');
+      }
+    }
+
+    for (const field of [status, type, url]) {
+      if (!field.reportValidity()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+    }
+
+    // Preserve the original required Message field and existing database.
+    if (!message.value.trim()) return;
+    const originalMessage = message.value;
+    const combinedMessage = originalMessage + '\n\nBusiness details:\n' +
+      'Online selling status: ' + status.value + '\n' +
+      'Business type: ' + type.value + '\n' +
+      'Store link: ' + (url.value.trim() || 'Not provided');
+
+    message.value = combinedMessage;
+    // The existing handler reads the value synchronously.
+    queueMicrotask(() => {
+      if (message.value === combinedMessage) message.value = originalMessage;
+    });
+  }, true);
+})();
+</script>
 </body>
 </html>

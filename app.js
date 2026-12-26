@@ -278,6 +278,23 @@
           statusBox.innerHTML =
             '<div class="alert alert-success" role="status"><strong>Thank you!</strong> Your inquiry has been sent. We will be in touch soon.</div>';
         }
+        const popup = document.createElement("dialog");
+        popup.setAttribute("aria-labelledby", "contact-success-title");
+        popup.style.cssText = "box-sizing:border-box;width:min(440px, calc(100% - 32px));border:0;border-radius:16px;padding:32px;box-shadow:0 16px 48px #0004;text-align:center;font:inherit;color:#17172a;background:white";
+        popup.innerHTML = '<h2 id="contact-success-title">Thank you!</h2><p>Your inquiry has been sent. We will be in touch soon.</p><button type="button" style="background:#4c59d9;color:white;border:0;border-radius:8px;padding:10px 28px;cursor:pointer;font:inherit">OK</button>';
+        document.body.appendChild(popup);
+        popup.addEventListener("cancel", (event) => event.preventDefault());
+        popup.querySelector("button").addEventListener("click", () => window.location.assign("/"));
+        if (typeof popup.showModal === "function") {
+          popup.showModal();
+          popup.style.overflow = "visible";
+          if (typeof window.launchPartyPopper === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            try { window.launchPartyPopper(popup); } catch (error) { console.warn("Party effect unavailable", error); }
+          }
+        } else {
+          window.alert("Thank you! Your inquiry has been sent. We will be in touch soon.");
+          window.location.assign("/");
+        }
       } catch (error) {
         console.error("Contact form submission failed.", error);
         if (statusBox) {
@@ -294,7 +311,7 @@
 
 (function () {
   if (window.launchPartyPopper) return;
-  window.launchPartyPopper = function launchPartyPopper() {
+  window.launchPartyPopper = function launchPartyPopper(container) {
     if (typeof document === "undefined") return;
     const canvas = document.createElement("canvas");
     canvas.style.position = "fixed";
@@ -303,7 +320,7 @@
     canvas.style.height = "100%";
     canvas.style.pointerEvents = "none";
     canvas.style.zIndex = "99999";
-    document.body.appendChild(canvas);
+    (container || document.body).appendChild(canvas);
 
     const ctx = canvas.getContext("2d");
     canvas.width = window.innerWidth;

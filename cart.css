@@ -124,3 +124,28 @@
 
 body:has(#portal-cart) :is(#cartoon-drop-layer,#toggle-drop-fx){display:none!important}
 .cx .choice button[data-act=toggle]{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px}
+.cx .compare{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin-top:18px;font-size:14px;line-height:1.36;color:#162747}
+.cx .compare th,.cx .compare td{vertical-align:middle;padding:10px 5px;border-bottom:1px solid #dce5f3;text-align:center}
+.cx .compare th:first-child{width:42%;text-align:left;padding-left:0;padding-right:10px}
+.cx .compare tbody th{font-weight:500}
+.cx .compare thead th{vertical-align:bottom;padding:0 2px 8px}
+.cx .compare thead th:first-child{padding-bottom:18px}
+.cx .compare button{width:100%;display:flex;flex-direction:column;background:#f3f6fd;color:#142349;border:1px solid #cad8ef;border-radius:12px;padding:10px 4px;gap:2px;line-height:1.25;font-size:14px}
+.cx .compare button>span:first-child{min-height:3.75em;display:block;align-content:center}
+.cx .compare button b{display:block;font-size:1.23em;font-weight:900;color:#153aab}
+.cx .compare button strong{font-size:clamp(17px,1.6vw,22px);font-weight:750}
+.cx .compare small{font-size:12px}
+.cx .compare .pick-label{margin-top:6px;border-radius:6px;background:white;border:1px solid #a9bde6;color:#173caa;padding:7px 1px;width:100%}
+.cx .compare button[aria-pressed=true]{border-color:#214bc7;box-shadow:inset 0 0 0 1px #214bc7}
+.cx .compare [aria-pressed=true] .pick-label{background:#214bc7;color:white;border-color:#214bc7}
+.cx .compare tbody .picked{background:#eef4ff}
+.cx .included,.cx .excluded{font:700 20px/1 system-ui;color:#087344}
+.cx .excluded{color:#a53543}
+.cx .feature-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cx .feature-key{margin:12px 0 24px;font-size:13px;color:#43536d}
+.cx .feature-key span{vertical-align:middle}
+@media(max-width:550px){.cx .compare{font-size:13px}.cx .compare button{font-size:12px}.cx .compare button>span:first-child{min-height:5em}.cx .compare th:first-child{width:40%}.cx .compare button strong{font-size:16px}.cx .compare small{font-size:11px}.cx .service-box section{padding:12px}}
+.cx .plan-offer{margin-top:14px;padding:12px 14px;background:#e6f7ef;color:#12553d;border-radius:10px;font-size:13px}.cx .plan-offer strong{display:block;font-size:15px}
+
+.cx .demo-book{border:1px solid #cad8ef;background:#f3f6fd;border-radius:12px;padding:14px;margin-bottom:22px}.cx .demo-book p{margin:9px 0 0}.cx .demo-book button{border-radius:7px;background:#2045bb;color:white;padding:10px 14px}.cx .demo-book button[aria-pressed=true]{background:#123078}
+.cx .compare button strong{white-space:nowrap}@media(max-width:380px){.cx .compare button strong{font-size:14px}.cx .compare button{padding-inline:1px}}

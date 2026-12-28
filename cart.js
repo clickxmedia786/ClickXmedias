@@ -5,7 +5,7 @@ const cash=n=>Number(n).toLocaleString('en-IN',{style:'currency',currency:'INR'}
 const status={awaiting:'Awaiting Payment',pending:'Pending Verification',confirmed:'Verified',rejected:'Rejected',cancelled:'Cancelled'}
 const catalog=['Shopify Management + Order Verification','Complete A-to-Z E-Commerce Management','AI Ad Video','Short / Reel Video Editing','Long Video Editing','Video Shoot & Editing'].map((name,id)=>({name,id,unit:[5000,8000,1500,2000,5000,25000][id],period:id<2?'month':id===5?'project':'video'}))
 const scope='Includes professional product photos, call recordings and a free custom domain. Videos and ad platform spend are separate.'
-let cart={},promo='',session,rows=[],quote,locked=false,selected=new URLSearchParams(location.search).get('order')
+let cart={},promo='',session,rows=[],quote,locked=false,attemptContacts=new Map(),attemptContactError=false,contactDraft={},selected=new URLSearchParams(location.search).get('order')
 try{cart=JSON.parse(localStorage.cxBasket||'{}')||{};promo=localStorage.cxPromo||''}catch{}
 const save=()=>{localStorage.cxBasket=JSON.stringify(cart);localStorage.cxPromo=promo;localStorage.removeItem('cxAttempt');count()}
 const basket=()=>catalog.filter(p=>Number.isSafeInteger(cart[p.id])&&cart[p.id]>0).map(({id})=>({id,qty:cart[id]}))
@@ -68,12 +68,17 @@ function lines(items,edit=false){
 }
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><strong>'+b+'</strong></div>'
 function bill(r){return '<div class="bill">'+row('Subtotal',cash(r.subtotal))+row('Discount '+esc(r.coupon),'− '+cash(r.discount))+row('Net payable','<span class="big">'+cash(r.amount)+'</span>')+'</div>'}
+const attemptStatus=r=>['awaiting','cancelled'].includes(r.status)
+function attemptContact(r){
+ const c=attemptContacts.get(r.id)
+ return '<small><strong>'+esc(c?.full_name||'Name not captured')+'</strong> · '+esc(c?.phone||'Phone not captured')+'</small>'+(c?.contact_source?'<small>'+esc(c.contact_source)+'</small>':'')
+}
 function historyList(){
  if(admin){
    $('#history').hidden=!!selected
    const queue=rows.filter(r=>r.status==='pending')
-   const group=(title,list)=>'<section class="pay-list"><h2>'+title+' ('+list.length+')</h2>'+list.map(r=>'<article><div>'+demoLabel(r)+'<b>'+cash(r.amount)+'</b><small>'+new Date(r.created_at).toLocaleDateString('en-IN')+' | Order #'+esc(r.id.slice(-8))+'</small>'+(r.transaction_id?'<small>UTR '+esc(r.transaction_id)+'</small>':'')+'</div><span class="tag '+esc(r.status)+'">'+status[r.status]+'</span>'+btn('view',r.status==='pending'?'Review payment':'Details',r.status==='pending'?'primary':'lite',r.id)+'</article>').join('')+(list.length?'':'<p>No payments here.</p>')+'</section>'
-   $('#history').innerHTML=group('Needs verification',queue)+group('Other orders',rows.filter(r=>r.status!=='pending'))
+   const group=(title,list)=>'<section class="pay-list"><h2>'+title+' ('+list.length+')</h2>'+list.map(r=>'<article><div>'+demoLabel(r)+'<b>'+cash(r.amount)+'</b><small>'+new Date(r.created_at).toLocaleDateString('en-IN')+' | Order #'+esc(r.id.slice(-8))+'</small>'+(r.transaction_id?'<small>UTR '+esc(r.transaction_id)+'</small>':'')+(attemptStatus(r)?attemptContact(r):'')+'</div><span class="tag '+esc(r.status)+'">'+status[r.status]+'</span>'+btn('view',r.status==='pending'?'Review payment':'Details',r.status==='pending'?'primary':'lite',r.id)+'</article>').join('')+(list.length?'':'<p>No payments here.</p>')+'</section>'
+   $('#history').innerHTML=group('Needs verification',queue)+(attemptContactError?'<p>Could not load checkout contacts. Refresh to retry.</p>':'')+group('Incomplete &amp; cancelled payments',rows.filter(attemptStatus))+group('Other orders',rows.filter(r=>r.status!=='pending'&&!attemptStatus(r)))
    return
  }
  $('#history').innerHTML='<section><div class="row"><h2>'+(admin?'Payment review':'Order history')+'</h2>'+btn('refresh','Refresh')+'</div>'+(rows.map(r=>'<article class="row"><div>'+demoLabel(r)+'<span class="tag">'+status[r.status]+'</span> '+cash(r.amount)+'<small>'+esc(r.id)+' · '+new Date(r.created_at).toLocaleDateString()+'</small></div>'+btn('view','View order','lite',r.id)+'</article>').join('')||'<p>No orders yet.</p>')+'</section>'
@@ -174,6 +179,8 @@ async function render(){
  const list=basket(),items=list.map(({id,qty})=>({...catalog[id],qty,subtotal:catalog[id].unit*qty}))
  const sub=items.reduce((n,x)=>n+x.subtotal,0)
  const draft=$('#promo')?.value??promo
+ contactDraft.name=$('#attempt-name')?.value??contactDraft.name??session.user.user_metadata?.full_name??''
+ contactDraft.phone=$('#attempt-phone')?.value??contactDraft.phone??session.user.phone??''
  quote=null
  const focus=document.activeElement?.dataset
  screen.innerHTML='<div class="service-box"><div class="label">Select services &nbsp; / &nbsp; Pay via UPI &nbsp; / &nbsp; Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><div '+(cart[6]?'hidden':'')+'><label for="promo">Coupon code</label><div class="coupon-box"><input id="promo" maxlength="30" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'<small>FIRST10 · 10% off<br>WELCOME500 · ₹500 off from ₹1,500<br>VIDEO20 · 20% off video services only</small></div><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
@@ -188,7 +195,7 @@ async function render(){
  if(syncPrice(result))return render()
  quote=result
  $('#totals').innerHTML=bill(quote)
- $('#confirm').innerHTML='<label><input type="checkbox" id="agree"> I confirm '+(items.some(p=>p.id<2)?'one month of management and any selected add-ons':'these one-time charges')+'. No automatic debit.</label>'+btn('create','Continue to UPI','wide')+'<small>After payment, submit your UTR for manual verification.</small>'
+ $('#confirm').innerHTML='<h3>Contact details</h3><label for="attempt-name">Full name</label><input id="attempt-name" autocomplete="name" required maxlength="120" value="'+esc(contactDraft.name)+'"><label for="attempt-phone">Phone number</label><input id="attempt-phone" type="tel" autocomplete="tel" required maxlength="25" value="'+esc(contactDraft.phone)+'"><small>Used to help with your order or an incomplete payment. <a href="policies.html#privacy">Privacy policy</a></small><label><input type="checkbox" id="agree"> I confirm '+(items.some(p=>p.id<2)?'one month of management and any selected add-ons':'these one-time charges')+'. No automatic debit.</label>'+btn('create','Continue to UPI','wide')+'<small>After payment, submit your UTR for manual verification.</small>'
  }catch(e){
  if(revision!==version||selected)return
  $('#totals').innerHTML=row('Subtotal',cash(sub))+btn('retry','Retry pricing')
@@ -202,7 +209,7 @@ async function order(r){
  const awaiting=r.status==='awaiting'&&!admin,review=admin&&r.status==='pending'
  const receipt=r.receipt_id?await call('receipt',{id:r.receipt_id}):null
  const title=r.status==='pending'&&!admin?'Payment submitted – awaiting verification':status[r.status]
- screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?(isTrial(r)?'Trial verified. Our team will contact you to arrange the start of your two days. ':'Reservation verified. Our team will contact you to arrange the walkthrough. '):'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':booked(r)?'Explore More Services':'Back to cart','lite wide')
+ screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?(isTrial(r)?'Trial verified. Our team will contact you to arrange the start of your two days. ':'Reservation verified. Our team will contact you to arrange the walkthrough. '):'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(admin&&attemptStatus(r)?'<hr><h2>Checkout contact</h2>'+attemptContact(r)+'<p>Awaiting means payment has not been submitted; it does not prove whether the UPI transfer succeeded.</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':booked(r)?'Explore More Services':'Back to cart','lite wide')
  const side=$('#side')
  if(awaiting){
  if(!merchantReady){side.innerHTML='Payments are paused until the merchant address is verified.'+btn('cancel','Cancel unpaid order','danger wide');return}
@@ -213,6 +220,10 @@ async function order(r){
  side.parentElement.classList.add('payment-steps')
  side.innerHTML='<h2>Step 1 &middot; Pay via UPI</h2><div class="scan"><span class="tag">'+'Scan with your UPI app'+'</span><div class="big">'+cash(r.amount)+'</div>'+qr.createSvgTag(5,20)+'<strong>ClickXmedia</strong><small>'+esc(addr)+'</small><small>Order '+r.id+'</small>'+('<a class="primary wide" href="'+esc(intent)+'">Open UPI app</a>')+btn('copy','Copy UPI ID')+'</div><p>If the app does not open, scan the QR or copy the UPI ID. Confirm the recipient and exact amount in your app. Never share a PIN or OTP here.</p>'+btn('cancel','Cancel unpaid order','danger wide')
  $('#submit').innerHTML='<section><h2>Step 2 &middot; Submit payment details</h2><small>After paying, enter your reference for manual bank verification. Do not pay twice.</small><form id="submitForm">'+field('customer','Full name')+field('mobile','Phone','tel')+field('utr','UTR / Transaction ID','text','required pattern="[a-zA-Z0-9]{6,35}" maxlength="35"')+field('paid','Payment date','date')+field('file','Optional proof · JPG, PNG or WebP up to 5 MB','file','accept="image/jpeg,image/png,image/webp"')+'<label>Notes<textarea name="notes" maxlength="2000"></textarea></label><button class="wide">Submit for verification</button></form><h3>Step 3 &middot; Manual verification</h3><p>Our team checks the bank credit. Check order history for the result.</p></section>'
+ try{
+ const saved=(await api.api('/rest/v1/cart_attempt_contacts?select=full_name,phone&order_id=eq.'+encodeURIComponent(r.id)))[0]
+ if(saved&&$('#submitForm')){const f=$('#submitForm');if(!f.elements.customer.value)f.elements.customer.value=saved.full_name;if(!f.elements.mobile.value)f.elements.mobile.value=saved.phone}
+ }catch{}
  const key='cx-upi-return:'+r.id
  const note=document.createElement('div')
  note.className='upi-next'
@@ -238,7 +249,9 @@ async function order(r){
  if(!embedded)window.scrollTo(0,0)
 }
 async function refresh(){
- if(session){rows=await call('list');historyList()
+ if(session){rows=await call('list')
+ if(admin){try{const contacts=await api.api('/rest/v1/rpc/cart_attempt_contacts_admin',{method:'POST',body:'{}'});attemptContacts=new Map(contacts.map(c=>[c.order_id,c]));attemptContactError=false}catch{attemptContacts.clear();attemptContactError=true}}
+ historyList()
  if(embedded){
  const latest=rows.find(x=>x.receipt_id&&!demoOrder(x))
  if(latest&&embedded.dataset.receipt!==latest.id+latest.status){
@@ -284,8 +297,11 @@ async function run(fn){
  if(!$('#agree').checked)throw Error('Please confirm the billing terms first.')
  if(!merchantReady)throw Error('Merchant verification required before payment.')
  if($('#promo').value.trim().toUpperCase()!==promo)throw Error('Apply or clear your coupon before continuing.')
+ const contact_name=$('#attempt-name').value.trim(),contact_phone=$('#attempt-phone').value.replace(/[ ()-]/g,'').trim()
+ if(!contact_name||contact_name.length>120||!/^\+?[0-9]{7,15}$/.test(contact_phone))throw Error('Enter your name and a valid phone number.')
+ contactDraft={name:contact_name,phone:contact_phone}
  const token=localStorage.cxAttempt||crypto.randomUUID();localStorage.cxAttempt=token
- const r=await call('cart_create',{basket:basket(),promo,request_id_in:token,expected:quote.amount}).catch(async e=>{if(/total changed/i.test(e.message)){due=0;await render()}throw e})
+ const r=await call('cart_create_with_contact',{basket:basket(),promo,request_id_in:token,expected:quote.amount,contact_name,contact_phone}).catch(async e=>{if(/total changed/i.test(e.message)){due=0;await render()}throw e})
  exploring=false;selected=r.id;cart={};promo='';save();await refresh();screen.scrollIntoView({block:'start'});return
  }
  if(act==='copy'){await navigator.clipboard.writeText(UPI_ID);b.textContent='Copied ✓';return}

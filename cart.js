@@ -4,14 +4,41 @@ const $=s=>document.querySelector(s), screen=$('#screen'),admin=!embedded&&locat
 const cash=n=>Number(n).toLocaleString('en-IN',{style:'currency',currency:'INR'}),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const status={awaiting:'Awaiting Payment',pending:'Pending Verification',confirmed:'Verified',rejected:'Rejected',cancelled:'Cancelled'}
 const catalog=['Shopify Management + Order Verification','Complete A-to-Z E-Commerce Management','AI Ad Video','Short / Reel Video Editing','Long Video Editing','Video Shoot & Editing'].map((name,id)=>({name,id,unit:[5000,8000,1500,2000,5000,25000][id],period:id<2?'month':id===5?'project':'video'}))
-const scope='Includes product photos, call recordings and a free domain. Videos and ad platform spend are separate.'
+const scope='Includes professional product photos, call recordings and a free custom domain. Videos and ad platform spend are separate.'
 let cart={},promo='',session,rows=[],quote,locked=false,selected=new URLSearchParams(location.search).get('order')
 try{cart=JSON.parse(localStorage.cxBasket||'{}')||{};promo=localStorage.cxPromo||''}catch{}
 const save=()=>{localStorage.cxBasket=JSON.stringify(cart);localStorage.cxPromo=promo;localStorage.removeItem('cxAttempt');count()}
 const basket=()=>catalog.filter(p=>Number.isSafeInteger(cart[p.id])&&cart[p.id]>0).map(({id})=>({id,qty:cart[id]}))
 const count=()=>{if($('#cxCount'))$('#cxCount').textContent=basket().reduce((n,p)=>n+p.qty,0)}
 const btn=(act,label,cl='lite',id='')=>'<button type="button" class="'+cl+'" data-act="'+act+'" data-id="'+id+'">'+label+'</button>'
+catalog.push({id:6,name:'Demo call and service walkthrough',unit:299,period:'demo'})
+const demoOrder=r=>r.items?.some(p=>p.id===6)
+const demoLabel=r=>demoOrder(r)?'<b>Demo booking &middot; </b>':''
+const offerPrice='<s aria-label="Regular price 10,000 rupees">&#8377;10,000</s> &#8377;8,000/month'
+const offerDetails='Save &#8377;2,000 (20%) &middot; Offer ends 2 Jan 2027 (IST)'
+const publicPrice=$('#premium-price')
+if(publicPrice){
+ const cutoff=Date.parse('2027-01-03T00:00:00+05:30')
+ let timer
+ function display(now){
+   clearTimeout(timer)
+   publicPrice.innerHTML=now<cutoff?offerPrice+'<br><small>'+offerDetails+'</small>':'&#8377;10,000/month'
+   if(now<cutoff)timer=setTimeout(sync,Math.min(2000000000,cutoff-now+20))
+ }
+ async function sync(){
+   display(Date.now())
+   try{
+     const res=await fetch('cart.js',{method:'HEAD',cache:'no-store'})
+     const now=Date.parse(res.headers.get('date'))
+     if(res.ok&&Number.isFinite(now))display(now)
+   }catch{}
+ }
+ window.addEventListener('pageshow',sync)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
+ sync()
+}
 function add(id){
+ if(cart[6]){if(!confirm('Replace your separate demo booking selection with this service?'))return;delete cart[6]}
  if(id<2&&cart[1-id]){if(!confirm('Switch to '+catalog[id].name+'? This replaces your other monthly plan.'))return;delete cart[1-id]}
  cart[id]=id<2?1:(cart[id]||0)+1;save()
 }
@@ -43,31 +70,75 @@ function historyList(){
  if(admin){
    $('#history').hidden=!!selected
    const queue=rows.filter(r=>r.status==='pending')
-   const group=(title,list)=>'<section class="pay-list"><h2>'+title+' ('+list.length+')</h2>'+list.map(r=>'<article><div><b>'+cash(r.amount)+'</b><small>'+new Date(r.created_at).toLocaleDateString('en-IN')+' | Order #'+esc(r.id.slice(-8))+'</small>'+(r.transaction_id?'<small>UTR '+esc(r.transaction_id)+'</small>':'')+'</div><span class="tag '+esc(r.status)+'">'+status[r.status]+'</span>'+btn('view',r.status==='pending'?'Review payment':'Details',r.status==='pending'?'primary':'lite',r.id)+'</article>').join('')+(list.length?'':'<p>No payments here.</p>')+'</section>'
+   const group=(title,list)=>'<section class="pay-list"><h2>'+title+' ('+list.length+')</h2>'+list.map(r=>'<article><div>'+demoLabel(r)+'<b>'+cash(r.amount)+'</b><small>'+new Date(r.created_at).toLocaleDateString('en-IN')+' | Order #'+esc(r.id.slice(-8))+'</small>'+(r.transaction_id?'<small>UTR '+esc(r.transaction_id)+'</small>':'')+'</div><span class="tag '+esc(r.status)+'">'+status[r.status]+'</span>'+btn('view',r.status==='pending'?'Review payment':'Details',r.status==='pending'?'primary':'lite',r.id)+'</article>').join('')+(list.length?'':'<p>No payments here.</p>')+'</section>'
    $('#history').innerHTML=group('Needs verification',queue)+group('Other orders',rows.filter(r=>r.status!=='pending'))
    return
  }
- $('#history').innerHTML='<section><div class="row"><h2>'+(admin?'Payment review':'Order history')+'</h2>'+btn('refresh','Refresh')+'</div>'+(rows.map(r=>'<article class="row"><div><span class="tag">'+status[r.status]+'</span> '+cash(r.amount)+'<small>'+esc(r.id)+' · '+new Date(r.created_at).toLocaleDateString()+'</small></div>'+btn('view','View order','lite',r.id)+'</article>').join('')||'<p>No orders yet.</p>')+'</section>'
+ $('#history').innerHTML='<section><div class="row"><h2>'+(admin?'Payment review':'Order history')+'</h2>'+btn('refresh','Refresh')+'</div>'+(rows.map(r=>'<article class="row"><div>'+demoLabel(r)+'<span class="tag">'+status[r.status]+'</span> '+cash(r.amount)+'<small>'+esc(r.id)+' · '+new Date(r.created_at).toLocaleDateString()+'</small></div>'+btn('view','View order','lite',r.id)+'</article>').join('')||'<p>No orders yet.</p>')+'</section>'
 }
-function picker(){
- const cards=catalog.map(p=>{
-  const on=!!cart[p.id],monthly=p.id<2
-  const detail=['Shopify store management and order verification.','Full store operations, product photos, call recordings and a free domain.'][p.id]
-  return '<div class="choice '+(on?'chosen':'')+'"><button type="button" data-act="toggle" data-id="'+p.id+'" aria-pressed="'+on+'"><span class="tick" aria-hidden="true">'+(on?'✓':'+')+'</span><strong>'+p.name+'</strong><span class="rate">'+cash(p.unit).replace(/\.00$/,'')+' <small>/ '+p.period+'</small></span>'+(monthly?'<small>'+detail+'</small>':'')+'</button>'+
-   (!monthly&&on?'<div class="stepper">'+btn('less','−','qty',p.id)+'<b>'+cart[p.id]+'</b>'+btn('more','+','qty',p.id)+'</div>':'')+'</div>'
+function planComparison(){
+ const features=[
+  'Shopify product management',
+  'Order verification, including customer details',
+  'Customer call recordings',
+  'Full store operations',
+  'Professional product photos',
+  'Complete Shopify and dropshipping page design',
+  'Your own website with a free custom domain',
+  'Meta ad support'
+ ]
+ const headers=['Shopify + orders','Complete <b>A to Z</b>'].map((title,id)=>{
+  const selected=!!cart[id]
+  return '<th scope="col" class="'+(selected?'picked':'')+'"><button type="button" data-act="toggle" data-id="'+id+'" aria-pressed="'+selected+'"><span>'+title+'</span><strong>'+cash(catalog[id].unit).replace(/\.00$/,'')+'</strong><small>per month</small><span class="pick-label">'+(selected?'Selected':'Select')+'</span></button></th>'
  })
- return '<h2>Monthly management</h2><p>Choose one plan or skip to video services. Select again to remove.</p><div class="choices plans">'+cards.slice(0,2).join('')+'</div><h2>Video services</h2><p>Choose any combination. Video fees are one-time. Ad spend is separate.</p><div class="choices">'+cards.slice(2).join('')+'</div>'
+ const cell=(id,yes)=>'<td class="'+(cart[id]?'picked ':'')+(yes?'included':'excluded')+'"><span aria-hidden="true">'+(yes?'✓':'×')+'</span><span class="feature-text">'+(yes?'Included':'Not included')+'</span></td>'
+ const offer=catalog[1].unit===8000
+  ? '<div class="plan-offer"><strong>Complete A to Z &middot; '+offerPrice+'</strong>'+offerDetails+'</div>' : ''
+ return offer+'<table class="compare" aria-label="Monthly plan comparison"><thead><tr><th scope="col">Plan features</th>'+headers.join('')+'</tr></thead><tbody>'+features.map((name,i)=>'<tr><th scope="row">'+name+'</th>'+cell(0,i<3)+cell(1,true)+'</tr>').join('')+'</tbody></table><div class="feature-key"><span class="included">✓</span> Included &nbsp; <span class="excluded">×</span> Not included</div>'
+}
+
+function picker(){
+ const cards=catalog.slice(2,6).map(p=>{
+  const on=!!cart[p.id]
+  return '<div class="choice '+(on?'chosen':'')+'"><button type="button" data-act="toggle" data-id="'+p.id+'" aria-pressed="'+on+'"><span class="tick" aria-hidden="true">'+(on?'✓':'+')+'</span><strong>'+p.name+'</strong><span class="rate">'+cash(p.unit).replace(/\.00$/,'')+' <small>/ '+p.period+'</small></span>'+'</button>'+
+   (on?'<div class="stepper">'+btn('less','−','qty',p.id)+'<b>'+cart[p.id]+'</b>'+btn('more','+','qty',p.id)+'</div>':'')+'</div>'
+ })
+ return '<div class="demo-book"><button type="button" data-act="toggle" data-id="6" aria-pressed="'+!!cart[6]+'">'+(cart[6]?'Remove demo':'Book a Demo &ndash; &#8377;299')+'</button><p>One-time demo call and service walkthrough. Our team will contact you to arrange it after manual UPI verification. Book separately without coupons. This fee does not count toward a monthly plan or unlock paid services.</p></div><h2>Monthly management</h2><p>Choose one plan or skip to video services. Select again to remove.</p>'+planComparison()+'<h2>Video services</h2><p>Choose any combination. Video fees are one-time. Ad spend is separate.</p><div class="choices">'+cards.join('')+'</div>'
 }
 let version=0
+let due=0, priceTimer
+function syncPrice(result){
+ const unit=Number(result.premium_unit)
+ if(![8000,10000].includes(unit))throw Error('Unable to verify the monthly price. Refresh to retry.')
+ const changed=catalog[1].unit!==unit
+ catalog[1].unit=unit
+ clearTimeout(priceTimer)
+ due=unit===8000?performance.now()+Number(result.offer_ms):Infinity
+ if(unit===8000)priceTimer=setTimeout(checkExpiry,Math.max(100,Math.min(Number(result.offer_ms),2000000000)))
+ return changed
+}
+function checkExpiry(){
+ if(selected||admin||!session)return
+ if(locked){priceTimer=setTimeout(checkExpiry,500);return}
+ if(performance.now()>=due)run(render)
+ else if(Number.isFinite(due)){clearTimeout(priceTimer);priceTimer=setTimeout(checkExpiry,Math.min(due-performance.now()+10,2000000000))}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due)checkExpiry()})
 async function render(){
  const revision=++version
  $('#error').textContent=''
+ if(performance.now()>=due){
+   quote=null
+   const result=await call('cart_price',{basket:[{id:1,qty:1}],promo:''})
+   if(revision!==version||selected)return
+   syncPrice(result)
+ }
  const list=basket(),items=list.map(({id,qty})=>({...catalog[id],qty,subtotal:catalog[id].unit*qty}))
  const sub=items.reduce((n,x)=>n+x.subtotal,0)
  const draft=$('#promo')?.value??promo
  quote=null
  const focus=document.activeElement?.dataset
- screen.innerHTML='<div class="service-box"><div class="label">01 Select services &nbsp; / &nbsp; 02 Pay via UPI &nbsp; / &nbsp; 03 Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><label for="promo">Coupon code</label><div class="coupon-box"><input id="promo" maxlength="30" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'<small>FIRST10 · 10% off<br>WELCOME500 · ₹500 off from ₹1,500<br>VIDEO20 · 20% off video services only</small><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
+ screen.innerHTML='<div class="service-box"><div class="label">01 Select services &nbsp; / &nbsp; 02 Pay via UPI &nbsp; / &nbsp; 03 Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><div '+(cart[6]?'hidden':'')+'><label for="promo">Coupon code</label><div class="coupon-box"><input id="promo" maxlength="30" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'<small>FIRST10 · 10% off<br>WELCOME500 · ₹500 off from ₹1,500<br>VIDEO20 · 20% off video services only</small></div><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
  screen.querySelectorAll('.qty').forEach(b=>b.setAttribute('aria-label',(b.dataset.act==='more'?'Increase ':'Decrease ')+catalog[b.dataset.id].name))
  if(focus?.act)screen.querySelector('[data-act="'+focus.act+'"][data-id="'+focus.id+'"]')?.focus({preventScroll:true})
  $('#promo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();screen.querySelector('[data-act=apply]').click()}}
@@ -75,6 +146,7 @@ async function render(){
  try{
  const result=await call('cart_price',{basket:list,promo})
  if(revision!==version||selected)return
+ if(syncPrice(result))return render()
  quote=result
  $('#totals').innerHTML=bill(quote)
  $('#confirm').innerHTML='<label><input type="checkbox" id="agree"> I confirm '+(items.some(p=>p.id<2)?'one month of management and any selected add-ons':'these one-time charges')+'. No automatic debit.</label>'+btn('create','Continue to UPI','wide')+'<small>After payment, submit your UTR for manual verification.</small>'
@@ -91,7 +163,7 @@ async function order(r){
  const awaiting=r.status==='awaiting'&&!admin,review=admin&&r.status==='pending'
  const receipt=r.receipt_id?await call('receipt',{id:r.receipt_id}):null
  const title=r.status==='pending'&&!admin?'Payment submitted – awaiting verification':status[r.status]
- screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+title+'</h1><div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':'Back to cart','lite wide')
+ screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?'Reservation verified. Our team will contact you to arrange the walkthrough. ':'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':'Back to cart','lite wide')
  const side=$('#side')
  if(awaiting){
  if(!merchantReady){side.innerHTML='Payments are paused until the merchant address is verified.'+btn('cancel','Cancel unpaid order','danger wide');return}
@@ -108,7 +180,7 @@ async function order(r){
 async function refresh(){
  if(session){rows=await call('list');historyList()
  if(embedded){
- const latest=rows.find(x=>x.receipt_id)
+ const latest=rows.find(x=>x.receipt_id&&!demoOrder(x))
  if(latest&&embedded.dataset.receipt!==latest.id+latest.status){
  const receipt=await call('receipt',{id:latest.receipt_id})
  if(receipt){embedded.dataset.receipt=latest.id+latest.status;window.dispatchEvent(new CustomEvent('cart-receipt',{detail:{...receipt,currency:'INR',rejection_reason:latest.reason}}))}
@@ -130,14 +202,18 @@ async function run(fn){
  if(['toggle','more','less','apply','clear','retry'].includes(act)){
    if(locked||selected)return
    if(act==='toggle'){
-     if(cart[i])delete cart[i]
+     if(i===6&&!cart[6]){
+       if(basket().length&&!confirm('Book the demo separately? This replaces your current selection and clears the coupon.'))return
+       cart={6:1};promo=$('#promo').value=''
+     }else if(cart[6]&&i!==6){delete cart[6];cart[i]=1}
+     else if(cart[i])delete cart[i]
      else {if(i<2)delete cart[1-i];cart[i]=1}
    }
    if(act==='more')cart[i]=Math.min(999999,cart[i]+1)
    if(act==='less'){if(cart[i]>1)cart[i]--;else delete cart[i]}
    if(act==='clear')promo=$('#promo').value=''
    if(act==='apply')promo=$('#promo').value.trim().toUpperCase()
-   save();render();return
+   save();render().catch(fail);return
  }
  run(async()=>{
  if(act==='logout'){await api.signOut();location.replace('admin.html');return}
@@ -149,7 +225,7 @@ async function run(fn){
  if(!merchantReady)throw Error('Merchant verification required before payment.')
  if($('#promo').value.trim().toUpperCase()!==promo)throw Error('Apply or clear your coupon before continuing.')
  const token=localStorage.cxAttempt||crypto.randomUUID();localStorage.cxAttempt=token
- const r=await call('cart_create',{basket:basket(),promo,request_id_in:token,expected:quote.amount})
+ const r=await call('cart_create',{basket:basket(),promo,request_id_in:token,expected:quote.amount}).catch(async e=>{if(/total changed/i.test(e.message)){due=0;await render()}throw e})
  selected=r.id;cart={};promo='';save();await refresh();screen.scrollIntoView({block:'start'});return
  }
  if(act==='copy'){await navigator.clipboard.writeText(UPI_ID);b.textContent='Copied ✓';return}

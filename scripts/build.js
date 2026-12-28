@@ -14,7 +14,7 @@ const files = [
   "app.js",
   "account.js",
   "admincode.js",
-  "portal.js",
+  "checkout.html","inbox.js","policies.html","cart.js","cart.css","merchant.js","portal.js","upi.js","qr.js","upi.css",
   "stitch-effects.js",
   "stitch-theme.css",
   "tailwind.css",

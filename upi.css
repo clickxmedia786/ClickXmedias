@@ -1,0 +1,20 @@
+#upi{background:#f2f3ff;color:#131c50;border:1px solid #dfe2ff;border-radius:24px;padding:clamp(12px,3vw,32px);line-height:1.55;overflow-wrap:anywhere}
+#upi h2{font-size:28px;font-weight:700}#upi small{font-weight:650;color:#36459e}#upi h2:before{content:"";display:inline-block;background:#ff8835;width:6px;height:21px;border-radius:5px;margin-right:10px}
+.paygrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(252px,1fr);gap:24px;margin:22px 0}
+#upi :is(input,select){width:100%;background:white;border:1px solid #ccd2ed;border-radius:12px;padding:12px;min-width:0;text-overflow:ellipsis}
+#upi button,#upi a{display:block;cursor:pointer;border-radius:40px;background:#224ad7;color:white;text-align:center;padding:11px 17px;font-weight:600;transition:.2s}
+#upi :is(a,button):hover{transform:translateY(-2px)}
+#upi a:not([href]){opacity:.45;pointer-events:none}
+#upi .coupon,#offers{display:flex;gap:8px;margin:12px 0}#offers{flex-wrap:wrap}
+#upi :is(#offers button,#copy,#clear){background:white;color:#163fbd!important;border:1px solid #cdd6fd;font-size:13px;padding:7px 12px;display:inline-block}
+#feedback{min-height:26px}#feedback i{position:absolute;width:6px;height:9px}
+#saving{color:#007955}#total{display:block;font-size:34px;letter-spacing:-1px;margin-bottom:12px}
+#apps{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.scan{text-align:center;background:white;padding:15px;border-radius:18px;box-shadow:0 6px 20px #22266f0c;font-size:14px;display:grid;justify-items:center;align-content:center;gap:8px;min-width:0}
+#qr{width:min(100%,272px);aspect-ratio:1}#qr svg{width:100%;height:auto}
+#qr:empty{background:linear-gradient(110deg,#eef1ff 30%,white,#eef1ff 70%);background-size:250%;animation:shine 1s infinite}
+@keyframes shine{to{background-position:100%}}
+#overview-status,#latest{display:inline-block;border-radius:40px;background:#fff0db;color:#894100;padding:5px 12px}
+#payment-form,#payment-details,.form-grid,.form-group,#proof{min-width:0;max-width:100%}
+@media(max-width:800px){.paygrid,#apps{grid-template-columns:minmax(0,1fr)}#upi button,#upi a{width:100%}#upi .coupon{flex-direction:column}.scan{padding:8px}#payment-form{padding:12px}#qr{min-width:min(220px,100%)}}
+@media(prefers-reduced-motion:reduce){#qr:empty{animation:none}}

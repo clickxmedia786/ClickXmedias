@@ -132,6 +132,7 @@
   }
 
   window.ClickXmediaAccount = {
+    storageUrl: path => SUPABASE_URL + "/storage/v1" + path,
     api,
     currentSession,
     isAdmin,
@@ -160,7 +161,7 @@
   }
 
   function redirectForSession(session) {
-    window.location.href = isAdmin(session) ? "admin.html" : "portal.html";
+    window.location.href = isAdmin(session) ? "admin.html" : (new URLSearchParams(location.search).get("next")==="checkout"?"checkout.html":"portal.html");
   }
 
   currentSession().then((session) => {

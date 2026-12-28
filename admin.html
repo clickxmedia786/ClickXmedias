@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
   <link rel="stylesheet" href="stitch-theme.css" />
-</head>
+<link rel="stylesheet" href="cart.css"></head>
 <body data-page="admin" class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
   <div class="min-h-screen flex flex-col">
 
@@ -78,19 +78,19 @@
           <div id="admin-status" aria-live="polite"></div>
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">CUSTOMERS</span><strong id="count-all" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
-            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">UNCONFIRMED</span><strong id="count-pending" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
-            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">CONFIRMED</span><strong id="count-confirmed" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
-            <article class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">OPEN REQUESTS</span><strong id="count-open-requests" class="font-headline text-headline-lg text-light-on-surface">0</strong></article>
+            <button type="button" data-summary="all" class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">CUSTOMERS</span><strong id="count-all" class="font-headline text-headline-lg text-light-on-surface">0</strong></button>
+            <button type="button" data-summary="pending" class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">UNCONFIRMED</span><strong id="count-pending" class="font-headline text-headline-lg text-light-on-surface">0</strong></button>
+            <button type="button" data-summary="confirmed" class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">CONFIRMED</span><strong id="count-confirmed" class="font-headline text-headline-lg text-light-on-surface">0</strong></button>
+            <button type="button" data-summary="requests" class="spotlight-card card flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-variant">OPEN REQUESTS <span id="requests-alert-dot" hidden aria-label="New requests"></span></span><strong id="count-open-requests" class="font-headline text-headline-lg text-light-on-surface">0</strong></button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-gutter-sm" id="customer-tabs" role="tablist" aria-label="Customer payment status">
-            <button type="button" class="btn btn-primary btn-sm" data-admin-tab="pending" role="tab" aria-selected="true">Unconfirmed</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="confirmed" role="tab" aria-selected="false">Confirmed</button>
+          <div class="flex flex-wrap items-center gap-gutter-sm" id="customer-tabs" role="group" aria-label="Company dashboard">
+
+
             <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="rejected" role="tab" aria-selected="false">Rejected</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="all" role="tab" aria-selected="false">All customers</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-admin-tab="requests" role="tab" aria-selected="false">Customer requests <span class="tab-alert-dot" id="requests-alert-dot" hidden aria-label="New requests"></span></button>
-          </div>
+
+
+          <a class="btn btn-secondary btn-sm" href="checkout.html#review">UPI payments</a><a class="btn btn-secondary btn-sm" href="checkout.html?inbox#review">Contact enquiries</a></div>
 
           <section id="admin-customer-section" class="flex flex-col gap-gutter-lg">
             <div class="form-group max-w-md">
@@ -123,7 +123,7 @@
                 <label for="request-filter-status">Status</label>
                 <select id="request-filter-status">
                   <option value="">All statuses</option>
-                  <option value="open">Open</option>
+                  <option value="active">All unresolved requests</option><option value="open">Open</option>
                   <option value="in_progress">In Progress</option>
                   <option value="waiting_for_customer">Waiting for Customer</option>
                   <option value="resolved">Resolved</option>
@@ -153,11 +153,7 @@
     <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
       <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
         <p class="font-body text-body-md text-light-on-surface-variant">© <span id="year">2026</span> ClickXmedia. All rights reserved.</p>
-        <nav aria-label="Footer" class="flex flex-wrap items-center gap-gutter-lg">
-          <a href="index.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Website</a>
-          <a href="contact.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Contact</a>
-          <a href="admin.html" class="font-body text-label-lg text-light-on-surface hover:text-light-primary">Company Login</a>
-        </nav>
+        
       </div>
     </footer>
 
@@ -165,6 +161,6 @@
   <script src="stitch-effects.js"></script>
   <script src="app.js"></script>
   <script src="account.js"></script>
-  <script src="admincode.js"></script>
-</body>
+  <script src="inbox.js"></script><script src="admincode.js"></script>
+<footer class="support-footer"><div><strong>ClickXmedia</strong><a href="index.html">Home</a><a href="services.html">Services</a><a href="admin.html">Company Login</a></div><div><strong>Customer support</strong><a href="contact.html">Contact us</a><a href="https://wa.me/917543013634">WhatsApp +91 75430 13634</a><a href="mailto:clickxmedia786@gmail.com">clickxmedia786@gmail.com</a></div><div><strong>Policies</strong><a href="policies.html#privacy">Privacy policy</a><a href="policies.html#returns">Returns, refunds &amp; cancellations</a><a href="policies.html#terms">Terms of service</a></div></footer></body>
 </html>

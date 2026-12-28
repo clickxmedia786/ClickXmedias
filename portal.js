@@ -6,7 +6,7 @@
   const requestsList = document.getElementById("requests-list");
   const chatList = document.getElementById("chat-list");
   let session;
-  let payment;
+  let payment, latestReceipt, legacyReceipt;
 
   function showMessage(message, type) {
     statusBox.textContent = "";
@@ -39,48 +39,15 @@
   }
 
   function statusLabel(status) {
-    if (status === "confirmed") return "Payment verified";
-    if (status === "rejected") return "Payment needs correction";
-    return "Pending verification";
+    if (status === "confirmed") return "Verified";
+    if (status === "rejected") return "Rejected";
+    return "Verification pending";
   }
 
   function formatDate(value) {
     if (!value) return "Not available";
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
-  }
-
-  function setPaymentForm(row) {
-    if (!row) {
-      const meta = session.user.user_metadata || {};
-      document.getElementById("payment-name").value = meta.full_name || "";
-      document.getElementById("payment-email").value = session.user.email || "";
-      document.getElementById("payment-form-title").textContent = "Submit your payment details";
-      document.getElementById("payment-submit").textContent = "Submit for verification";
-      return;
-    }
-
-    document.getElementById("payment-name").value = row.full_name || "";
-    document.getElementById("payment-email").value = row.email || session.user.email || "";
-    document.getElementById("payment-phone").value = row.phone || "";
-    const selectedServices = (row.service_name || "").split(",").map((s) => s.trim()).filter(Boolean);
-    document.querySelectorAll('input[name="payment-service"]').forEach((cb) => {
-      cb.checked = selectedServices.includes(cb.value);
-    });
-    document.getElementById("payment-amount").value = row.amount || "";
-    document.getElementById("payment-currency").value = row.currency || "INR";
-    document.getElementById("payment-reference").value = row.transaction_id || "";
-    document.getElementById("payment-date").value = row.paid_at || "";
-    document.getElementById("payment-notes").value = row.customer_notes || "";
-    document.getElementById("payment-form-title").textContent =
-      row.status === "rejected" ? "Correct your payment details" : "Submitted payment details";
-    document.getElementById("payment-submit").textContent =
-      row.status === "rejected" ? "Resubmit for review" : "Update payment details";
-    const locked = row.status === "confirmed";
-    Array.from(paymentForm.elements).forEach((field) => {
-      if (field.id !== "payment-submit") field.disabled = locked;
-    });
-    document.getElementById("payment-submit").disabled = locked;
   }
 
   function renderPayment(row) {
@@ -92,14 +59,14 @@
     }
 
     const badge = element("span", `status-badge status-${row.status}`, statusLabel(row.status));
-    panel.appendChild(badge);
+    
     const grid = element("dl", "details-grid");
     [
       ["Service", row.service_name],
       ["Amount", `${row.currency || ""} ${row.amount}`.trim()],
       ["Transaction reference", row.transaction_id],
       ["Payment date", formatDate(row.paid_at)],
-      ["Verification date", row.verified_at ? formatDate(row.verified_at) : "Not verified"],
+      ["Verification", statusLabel(row.status)],
       ["Customer notes", row.customer_notes || "None"]
     ].forEach(([label, value]) => {
       const wrapper = element("div");
@@ -122,6 +89,7 @@
   }
 
   function downloadPayment() {
+    const payment=latestReceipt || legacyReceipt;
     if (!payment) return;
     const rows = [
       ["ClickXmedia payment details", ""],
@@ -133,7 +101,7 @@
       ["Payment date", payment.paid_at],
       ["Transaction reference", payment.transaction_id],
       ["Status", statusLabel(payment.status)],
-      ["Verification date", payment.verified_at || "Not verified"],
+      ["Verification date", payment.verified_at || statusLabel(payment.status)],
       ["Customer notes", payment.customer_notes || ""],
       ["Rejection reason", payment.status === "rejected" ? payment.rejection_reason || "" : ""]
     ];
@@ -155,14 +123,14 @@
       customer_id: `eq.${session.user.id}`,
       limit: "1"
     });
-    const rows = await account.api(`/rest/v1/customer_payments?${query}`);
-    payment = rows[0] || null;
+    const rows = await account.api(`/rest/v1/portal_payments?${query}`);
+    payment = rows[0] || null; legacyReceipt=payment;
     const metadata = session.user.user_metadata || {};
     setText("portal-name", payment && payment.full_name || metadata.full_name || "there");
     const status = payment ? statusLabel(payment.status) : "No payment submitted";
     setText("overview-status", status);
     renderPayment(payment);
-    setPaymentForm(payment);
+    await setupUPI(account,session,showPaymentSuccess,row=>{latestReceipt=row;renderPayment(row)});
     const confirmed = payment && payment.status === "confirmed";
     document.getElementById("confirmed-content").hidden = !confirmed;
     document.getElementById("chat-locked").hidden = Boolean(confirmed);
@@ -290,49 +258,6 @@
     chatList.scrollTop = chatList.scrollHeight;
   }
 
-  paymentForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = document.getElementById("payment-submit");
-    button.disabled = true;
-    button.classList.add("is-saving");
-    button.setAttribute("aria-busy", "true");
-    const payload = {
-      customer_id: session.user.id,
-      full_name: document.getElementById("payment-name").value.trim(),
-      email: document.getElementById("payment-email").value.trim(),
-      phone: document.getElementById("payment-phone").value.trim(),
-      service_name: Array.from(document.querySelectorAll('input[name="payment-service"]:checked')).map((cb) => cb.value).join(", "),
-      amount: Number(document.getElementById("payment-amount").value),
-      currency: document.getElementById("payment-currency").value.trim().toUpperCase(),
-      transaction_id: document.getElementById("payment-reference").value.trim(),
-      paid_at: document.getElementById("payment-date").value,
-      customer_notes: document.getElementById("payment-notes").value.trim()
-    };
-    try {
-      if (payment) {
-        delete payload.customer_id;
-        await account.api(
-          `/rest/v1/customer_payments?customer_id=eq.${encodeURIComponent(session.user.id)}`,
-          { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(payload) }
-        );
-      } else {
-        await account.api("/rest/v1/customer_payments", {
-          method: "POST",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify(payload)
-        });
-      }
-      showPaymentSuccess("Payment details saved and sent for review.");
-      await loadPayment();
-    } catch (error) {
-      showMessage(error.message, "error");
-    } finally {
-      button.classList.remove("is-saving");
-      button.removeAttribute("aria-busy");
-      button.disabled = Boolean(payment && payment.status === "confirmed");
-    }
-  });
-
   document.getElementById("download-payment").addEventListener("click", downloadPayment);
 
   document.getElementById("request-form").addEventListener("submit", async (event) => {
@@ -444,6 +369,22 @@
     await Promise.all([loadRequests(), loadSheets(), loadChat()]);
   }
 
+  window.addEventListener('focus', async()=>{
+    if(!session || payment?.status==='confirmed') return
+    try{
+      const rows=await account.api('/rest/v1/portal_payments?select=status&customer_id=eq.'+session.user.id)
+      if(rows[0]?.status==='confirmed'){
+        payment=rows[0]
+        const details=await account.api('/rest/v1/portal_payments?select=customer_id,full_name,email,phone,service_name,amount,currency,transaction_id,paid_at,customer_notes,status,rejection_reason,verified_at,created_at&customer_id=eq.'+session.user.id)
+        payment=details[0]
+        document.getElementById('confirmed-content').hidden=false
+        document.getElementById('chat-locked').hidden=true
+        document.getElementById('chat-nav-link').hidden=false
+        document.getElementById('customer-chat').hidden=false
+        await Promise.all([loadSheets(),loadChat()])
+      }
+    }catch(error){showMessage(error.message,'error')}
+  })
   start().catch((error) => showMessage(error.message, "error"));
   window.setInterval(() => {
     if (payment && payment.status === "confirmed" && !document.hidden) {
@@ -451,3 +392,4 @@
     }
   }, 10000);
 })();
+

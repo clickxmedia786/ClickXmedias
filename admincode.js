@@ -10,7 +10,7 @@
   const loginStatus = document.getElementById("admin-login-status");
   const loginForm = document.getElementById("admin-login-form");
   let session;
-  let payments = [];
+  let payments = [], legacyPayments = [];
   let requests = [];
   let selectedPayment = null;
   let selectedConversation = null;
@@ -55,6 +55,7 @@
     document.title = "Company Dashboard | ClickXmedia";
     loginSection.hidden = true;
     dashboardContent.hidden = false;
+    updateCount();
     document.getElementById("admin-dashboard-link").hidden = false;
     document.getElementById("admin-refresh").hidden = false;
     document.getElementById("admin-signout").hidden = false;
@@ -75,8 +76,31 @@
     return control;
   }
 
+  const statusFilterBox=document.getElementById("request-filter-status");
+  function highlightSummary(){
+    document.querySelectorAll("[data-summary]").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.summary===activeTab && (activeTab!=="requests" || statusFilterBox.value==="active"))));
+  }
+  statusFilterBox.addEventListener("change",highlightSummary);
+  highlightSummary();
+  document.querySelectorAll("[data-summary]").forEach(card=>card.addEventListener("click",()=>{
+    const tab=card.dataset.summary;
+    if(tab==="requests"){
+      const filtered=document.getElementById("request-search").value || document.getElementById("request-filter-category").value;
+      document.getElementById("request-search").value="";
+      document.getElementById("request-filter-category").value="";
+      if(filtered || statusFilterBox.value!=="active"){
+        statusFilterBox.value="active";
+        renderRequests().catch(error=>showMessage(error.message,"error"));
+      }
+    }else{
+      document.getElementById("customer-search").value="";
+      detailPanel.hidden=chatPanel.hidden=true;
+    }
+    setTab(tab);
+    document.getElementById("customer-tabs").scrollIntoView({block:"nearest"});
+  }));
   function setTab(tab) {
-    activeTab = tab;
+    activeTab = tab; highlightSummary();
     document.querySelectorAll("[data-admin-tab]").forEach((tabButton) => {
       tabButton.classList.toggle("btn-primary", tabButton.dataset.adminTab === tab);
       tabButton.classList.toggle("btn-secondary", tabButton.dataset.adminTab !== tab);
@@ -89,18 +113,23 @@
 
   function renderStats() {
     document.getElementById("count-all").textContent = String(payments.length);
-    document.getElementById("count-pending").textContent = String(payments.filter((row) => row.status === "pending").length);
+    document.getElementById("count-pending").textContent = String(legacyPayments.filter((row) => row.status === "pending").length);
     document.getElementById("count-confirmed").textContent = String(payments.filter((row) => row.status === "confirmed").length);
     const openRequestsCount = requests.filter((row) => !["resolved", "closed"].includes(row.status)).length;
     document.getElementById("count-open-requests").textContent = String(openRequestsCount);
     const requestsDot = document.getElementById("requests-alert-dot");
     if (requestsDot) {
-      requestsDot.hidden = openRequestsCount === 0;
+      requestsDot.hidden = !requests.some(isNew);
     }
   }
 
   function createCustomerCard(payment) {
-    const card = node("article", "admin-customer-card");
+    const card = node("details", "admin-customer-card");
+    card.name="customers";
+    const summary=node("summary","contact-summary");
+    summary.append(node("span","",payment.full_name),node("span","",payment.phone),node("span","","Open"));
+    card.ontoggle=()=>summary.lastChild.textContent=card.open?"Close":"Open";
+    card.append(summary);
     const header = node("div", "request-heading");
     header.append(node("h3", "", payment.full_name), node("span", `status-badge status-${payment.status}`, payment.status));
     card.append(header);
@@ -108,7 +137,7 @@
     card.append(node("p", "", `${payment.service_name} · ${payment.currency} ${payment.amount}`));
     card.append(node("p", "muted-copy", `Reference: ${payment.transaction_id} · Paid: ${payment.paid_at}`));
     const actions = node("div", "inline-actions");
-    actions.appendChild(button("View details", "btn btn-secondary btn-sm", () => openCustomer(payment.customer_id)));
+    actions.appendChild(button("View details", "btn btn-secondary btn-sm", () => openCustomer(payment.customer_id, payment.transaction_id)));
     if (payment.status === "pending") {
       const confirmButton = button("Confirm & copy email", "btn btn-primary btn-sm", () =>
         confirmPayment(payment, confirmButton, false)
@@ -118,9 +147,9 @@
     if (payment.status === "confirmed") {
       actions.appendChild(button("Open chat", "btn btn-primary btn-sm", () => {
         const panel = document.getElementById("admin-chat-panel");
-        if (panel && !panel.hidden && state.selectedChatCustomerId === payment.customer_id) {
+        if (panel && !panel.hidden && selectedConversation?.customer_id === payment.customer_id) {
           panel.hidden = true;
-          state.selectedChatCustomerId = null;
+          selectedConversation = null;
           return;
         }
         openConversation(payment);
@@ -134,7 +163,8 @@
     if (!customerList) return;
     customerList.textContent = "";
     const search = document.getElementById("customer-search").value.trim().toLowerCase();
-    const rows = payments.filter((payment) => {
+    const source = ["pending","rejected"].includes(activeTab) ? legacyPayments : payments;
+    const rows = source.filter((payment) => {
       const stateMatch = activeTab === "all" ||
         (activeTab === "pending" && payment.status === "pending") ||
         (activeTab === "confirmed" && payment.status === "confirmed") ||
@@ -248,7 +278,7 @@
     try {
       const query = new URLSearchParams({
         customer_id: `eq.${payment.customer_id}`,
-        status: "in.(pending,rejected)",
+        status: "eq." + payment.status, transaction_id: "eq." + payment.transaction_id, updated_at: "eq." + payment.updated_at,
         select: "customer_id"
       });
       const changed = await account.api(`/rest/v1/customer_payments?${query}`, {
@@ -278,7 +308,7 @@
 
       if (openDetailsAfter || clipboardError) {
         try {
-          await openCustomer(payment.customer_id);
+          await openCustomer(payment.customer_id, payment.transaction_id);
         } catch (error) {
           const detail = clipboardError
             ? `The email format could not be copied (${clipboardError.message}), and the preview could not be loaded (${error.message}).`
@@ -302,8 +332,8 @@
     }
   }
 
-  async function openCustomer(customerId) {
-    selectedPayment = payments.find((row) => row.customer_id === customerId);
+  async function openCustomer(customerId, reference) {
+    selectedPayment = [...legacyPayments, ...payments].find(row => row.customer_id === customerId && row.transaction_id === reference);
     if (!selectedPayment) return;
     detailPanel.textContent = "";
     detailPanel.hidden = false;
@@ -314,6 +344,8 @@
     heading.firstChild.append(node("span", `status-badge status-${payment.status}`, payment.status), node("h2", "", payment.full_name));
     heading.appendChild(button("Close details", "btn btn-secondary btn-sm", () => { detailPanel.hidden = true; }));
     detailPanel.appendChild(heading);
+    const other = [...legacyPayments,...payments].find(row=>row.customer_id===customerId && row.transaction_id!==reference);
+    if(other) detailPanel.appendChild(button("View "+other.status+" payment · "+other.transaction_id,"btn btn-secondary btn-sm",()=>openCustomer(customerId,other.transaction_id)));
 
     const fields = node("dl", "details-grid admin-details-grid");
     [
@@ -443,7 +475,7 @@
         try {
           const query = new URLSearchParams({
             customer_id: `eq.${payment.customer_id}`,
-            status: "in.(pending,rejected)",
+            status: "eq." + payment.status, transaction_id: "eq." + payment.transaction_id, updated_at: "eq." + payment.updated_at,
             select: "customer_id"
           });
           const changed = await account.api(`/rest/v1/customer_payments?${query}`, {
@@ -459,7 +491,7 @@
           if (!changed.length) throw new Error("This payment was already processed. Refresh the customer list.");
           showMessage("Payment rejected. The customer can correct and resubmit their details.", "success");
           await loadData();
-          await openCustomer(payment.customer_id);
+          await openCustomer(payment.customer_id, payment.transaction_id);
         } catch (error) {
           showMessage(error.message, "error");
         }
@@ -515,13 +547,32 @@
     list.scrollTop = list.scrollHeight;
   }
 
-  async function renderRequests() {
-    requestList.textContent = "";
+
+  const readKey = r => "cx.read."+session.user.id+"."+r.id;
+  const isNew = r => r.status==="open" && !localStorage.getItem(readKey(r));
+  let checking=false;
+  setInterval(async ()=>{
+    if(checking || !session || dashboardContent.hidden || document.hidden) return;
+    checking=true;
+    try {
+      const latest=await account.api("/rest/v1/customer_requests?select=id,customer_id,category,subject,description,status,created_at,updated_at&order=created_at.desc&limit=200");
+      if (!session || dashboardContent.hidden) return;
+      const fresh=latest.filter(r=>!requests.some(old=>old.id===r.id));
+      if(fresh.length){
+        requests=[...fresh,...requests];
+        renderStats();
+        await renderRequests(fresh);
+      }
+    } catch(err){console.warn("Request refresh failed",err)}
+    finally {checking=false}
+  },5000);
+  async function renderRequests(batch=null) {
+    if(!batch) requestList.textContent = "";
     const statusFilter = document.getElementById("request-filter-status").value;
     const categoryFilter = document.getElementById("request-filter-category").value;
     const search = document.getElementById("request-search").value.trim().toLowerCase();
-    const filteredRequests = requests.filter((request) => {
-      if (statusFilter && request.status !== statusFilter) return false;
+    const filteredRequests = (batch||requests).filter((request) => {
+      if (statusFilter==="active" ? ["resolved","closed"].includes(request.status) : statusFilter && request.status !== statusFilter) return false;
       if (categoryFilter && request.category !== categoryFilter) return false;
       if (!search) return true;
       const payment = payments.find((row) => row.customer_id === request.customer_id);
@@ -529,6 +580,7 @@
         .some((value) => String(value || "").toLowerCase().includes(search));
     });
     if (!filteredRequests.length) {
+      if(batch)return;
       requestList.appendChild(node("div", "empty-state", "There are no customer requests."));
       return;
     }
@@ -546,11 +598,24 @@
     });
     for (const request of filteredRequests) {
       const payment = payments.find((row) => row.customer_id === request.customer_id);
-      const card = node("article", "admin-customer-card");
-      card.append(node("h3", "", request.subject));
-      card.append(node("p", "muted-copy", `${payment ? payment.full_name : "Customer"} · ${payment ? payment.email : ""} · ${request.category}`));
-      card.append(node("p", "", request.description));
+      const card = node("details","ticket");
+      const summary=node("summary");
+      const title=node("div","ticket-title");
+      title.append(node("strong","",request.subject),node("span","",payment ? payment.full_name : "Customer"),node("small","",[payment?.email,request.category,formatDate(request.created_at)].filter(Boolean).join(" | ")));
+      const action=node("b","ticket-action",isNew(request)?"New - Open":"Open");
+      card.classList.toggle("unread",isNew(request));
+      summary.append(title,node("span","ticket-status",request.status.replace(/_/g," ")),action);
+      card.append(summary,node("div","ticket-body",request.description));
+      card.addEventListener("toggle",()=>{
+        action.textContent=card.open?"Close":"Open";
+        if(card.open){
+          localStorage.setItem(readKey(request),"1");
+          card.classList.remove("unread");
+          renderStats();
+        }
+      });
       const status = document.createElement("select");
+      status.setAttribute("aria-label","Request status");
       ["open", "in_progress", "waiting_for_customer", "resolved", "closed"].forEach((value) => {
         const option = document.createElement("option");
         option.value = value;
@@ -626,8 +691,8 @@
           send.disabled = false;
         }
       });
-      card.append(status, update, form);
-      requestList.appendChild(card);
+      const bar=node("div","ticket-tools"); bar.append(status, update); card.append(bar, form);
+      if(batch){requestList.querySelector(".empty-state")?.remove();requestList.prepend(card)}else requestList.appendChild(card);
     }
   }
 
@@ -642,17 +707,24 @@
       order: "created_at.desc",
       limit: "200"
     });
-    [payments, requests] = await Promise.all([
-      account.api(`/rest/v1/customer_payments?${paymentQuery}`),
+    const legacyQuery=new URLSearchParams(paymentQuery);
+    legacyQuery.set("select",legacyQuery.get("select")+",updated_at");
+    [legacyPayments, payments, requests] = await Promise.all([
+      account.api(`/rest/v1/customer_payments?${legacyQuery}`),
+      account.api(`/rest/v1/portal_payments?${paymentQuery}`),
       account.api(`/rest/v1/customer_requests?${requestQuery}`)
     ]);
+    payments=payments.map(row=>legacyPayments.find(p=>p.customer_id===row.customer_id && p.transaction_id===row.transaction_id)||row);
     renderStats();
     renderCustomers();
     await renderRequests();
   }
 
   document.querySelectorAll("[data-admin-tab]").forEach((tabButton) => {
-    tabButton.addEventListener("click", () => setTab(tabButton.dataset.adminTab));
+    tabButton.addEventListener("click", () => {
+
+      setTab(tabButton.dataset.adminTab);
+    });
   });
   document.getElementById("customer-search").addEventListener("input", renderCustomers);
   document.getElementById("request-search").addEventListener("input", () => {

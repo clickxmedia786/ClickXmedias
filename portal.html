@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
   <link rel="stylesheet" href="stitch-theme.css" />
-</head>
+<link rel="stylesheet" href="upi.css"><link rel="stylesheet" href="cart.css"></head>
 <body data-page="customer-portal" class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
   <div class="min-h-screen flex flex-col">
 
@@ -28,7 +28,7 @@
           <a href="#account-home" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Overview</a>
           <a href="#payment-details" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Payment details</a>
           <a href="#google-sheets" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Google Sheets</a>
-          <a href="#customer-requests" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Requests</a>
+          <a href="#customer-requests" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Requests &amp; complaints</a>
           <a href="#customer-chat" id="chat-nav-link" class="px-gutter-md py-gutter-sm rounded-full font-body text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface" hidden>Chat</a>
           <button type="button" id="portal-logout" class="btn btn-outline-light btn-sm">Sign out</button>
         </nav>
@@ -76,7 +76,7 @@
             <button type="button" id="download-payment" class="btn btn-secondary btn-sm" disabled>Download payment details</button>
           </div>
           <div class="card">
-            <div id="payment-summary"></div>
+            <strong style="margin-right:12px" id="latest" class="status-badge"></strong><a class="cx-add" href="checkout.html">Open cart &amp; order history →</a><div style="margin-top:14px" id="payment-summary"></div>
             <p id="payment-rejection" class="payment-rejection" role="status"></p>
           </div>
           <form id="payment-form" class="card stitch-form flex flex-col gap-gutter-lg">
@@ -91,32 +91,25 @@
               </div>
               <div class="form-group">
                 <label for="payment-email">Email</label>
-                <input id="payment-email" type="email" required autocomplete="email" />
+                <input id="payment-email" readonly type="email" required autocomplete="email" />
               </div>
               <div class="form-group">
                 <label for="payment-phone">Phone number</label>
                 <input id="payment-phone" type="tel" required maxlength="40" autocomplete="tel" />
               </div>
               <div class="form-group full">
-                <label>Service purchased (select one or more)</label>
-                <div id="payment-service-group" class="checkbox-group">
-                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Order processing and verification" /> <span>Order processing and verification</span></label>
-                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Branding" /> <span>Branding</span></label>
-                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Customer support" /> <span>Customer support</span></label>
-                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Marketing and ads support" /> <span>Marketing and ads support</span></label>
-                  <label class="checkbox-item"><input type="checkbox" name="payment-service" value="Other" /> <span>Other</span></label>
-                </div>
+                <label for="service">Service name</label><input id="service" readonly>
               </div>
               <div class="form-group">
-                <label for="payment-amount">Payment amount</label>
-                <input id="payment-amount" type="number" min="0.01" step="0.01" required />
+                <label for="payment-amount">Amount paid (₹)</label>
+                <input id="payment-amount" readonly type="number" min="0.01" step="0.01" required />
               </div>
               <div class="form-group">
                 <label for="payment-currency">Currency (ISO code)</label>
-                <input id="payment-currency" required maxlength="3" value="INR" />
+                <input id="payment-currency" readonly required maxlength="3" value="INR" />
               </div>
               <div class="form-group">
-                <label for="payment-reference">Transaction/reference ID</label>
+                <label for="payment-reference">UTR / Transaction ID</label>
                 <input id="payment-reference" required maxlength="160" />
               </div>
               <div class="form-group">
@@ -124,7 +117,7 @@
                 <input id="payment-date" type="date" required />
               </div>
               <div class="form-group full">
-                <label for="payment-notes">Notes (optional)</label>
+                <label for="proof">Payment screenshot (optional, JPG, PNG or WebP up to 5 MB)</label><input id="proof" type="file" accept="image/jpeg,image/png,image/webp"><label for="payment-notes">Notes (optional)</label>
                 <textarea id="payment-notes" maxlength="2000" rows="3"></textarea>
               </div>
             </div>
@@ -228,11 +221,7 @@
     <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
       <div class="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
         <p class="font-body text-body-md text-light-on-surface-variant">© <span id="year">2026</span> ClickXmedia. All rights reserved.</p>
-        <nav aria-label="Footer" class="flex flex-wrap items-center gap-gutter-lg">
-          <a href="index.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Home</a>
-          <a href="contact.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Contact</a>
-          <a href="admin.html" class="font-body text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Company Login</a>
-        </nav>
+        
       </div>
     </footer>
 
@@ -240,6 +229,6 @@
   <script src="stitch-effects.js"></script>
   <script src="app.js"></script>
   <script src="account.js"></script>
-  <script src="portal.js"></script>
-</body>
+  <script src="qr.js"></script><script src="merchant.js"></script><script src="upi.js"></script><script src="portal.js"></script>
+<script src="cart.js"></script><footer class="support-footer"><div><strong>ClickXmedia</strong><a href="index.html">Home</a><a href="services.html">Services</a><a href="admin.html">Company Login</a></div><div><strong>Customer support</strong><a href="contact.html">Contact us</a><a href="https://wa.me/917543013634">WhatsApp +91 75430 13634</a><a href="mailto:clickxmedia786@gmail.com">clickxmedia786@gmail.com</a></div><div><strong>Policies</strong><a href="policies.html#privacy">Privacy policy</a><a href="policies.html#returns">Returns, refunds &amp; cancellations</a><a href="policies.html#terms">Terms of service</a></div></footer></body>
 </html>

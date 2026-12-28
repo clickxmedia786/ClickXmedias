@@ -11,9 +11,11 @@ const save=()=>{localStorage.cxBasket=JSON.stringify(cart);localStorage.cxPromo=
 const basket=()=>catalog.filter(p=>Number.isSafeInteger(cart[p.id])&&cart[p.id]>0).map(({id})=>({id,qty:cart[id]}))
 const count=()=>{if($('#cxCount'))$('#cxCount').textContent=basket().reduce((n,p)=>n+p.qty,0)}
 const btn=(act,label,cl='lite',id='')=>'<button type="button" class="'+cl+'" data-act="'+act+'" data-id="'+id+'">'+label+'</button>'
-catalog.push({id:6,name:'Demo call and service walkthrough',unit:299,period:'demo'})
+const trialName='2-Day Shopify Product Management Trial'
+catalog.push({id:6,name:trialName,unit:299,period:'demo'})
 const demoOrder=r=>r.items?.some(p=>p.id===6)
-const demoLabel=r=>demoOrder(r)?'<b>Demo booking &middot; </b>':''
+const isTrial=r=>demoOrder(r)&&r.items[0].name===trialName
+const demoLabel=r=>demoOrder(r)?'<b>'+(isTrial(r)?trialName:'Demo booking')+' &middot; </b>':''
 const offerPrice='<s aria-label="Regular price 10,000 rupees">&#8377;10,000</s> &#8377;8,000/month'
 const offerDetails='Save &#8377;2,000 (20%) &middot; Offer ends 2 Jan 2027 (IST)'
 const publicPrice=$('#premium-price')
@@ -38,7 +40,7 @@ if(publicPrice){
  sync()
 }
 function add(id){
- if(cart[6]){if(!confirm('Replace your separate demo booking selection with this service?'))return;delete cart[6]}
+ if(cart[6]){if(!confirm('Replace your trial selection with this service?'))return;delete cart[6]}
  if(id<2&&cart[1-id]){if(!confirm('Switch to '+catalog[id].name+'? This replaces your other monthly plan.'))return;delete cart[1-id]}
  cart[id]=id<2?1:(cart[id]||0)+1;save()
 }
@@ -62,7 +64,7 @@ async function call(op,data={}){
  return Array.isArray(r)?r[0]:r
 }
 function lines(items,edit=false){
- return items.map(p=>'<article><div class="row"><strong>'+esc(p.name)+'</strong><b>'+cash(p.subtotal)+'</b></div><small>'+p.qty+' × '+cash(p.unit)+' / '+p.period+(p.id>=2?' · One-time':' · One month')+'</small>'+(p.id===1?'<small>'+scope+'</small>':'')+(edit?'<div class="row" style="margin-top:12px"><div>'+(p.id<2?'<span class="tag">Monthly plan</span>':btn('less','−','qty',p.id)+'　'+p.qty+'　'+btn('more','+','qty',p.id))+'</div>'+btn('remove','Remove','lite',p.id)+'</div>':'')+'</article>').join('')
+ return items.map(p=>'<article><div class="row"><strong>'+esc(p.name)+'</strong><b>'+cash(p.subtotal)+'</b></div><small>'+p.qty+' × '+cash(p.unit)+' / '+(p.id===6&&p.name===trialName?'trial':p.period)+(p.id>=2?' · One-time':' · One month')+'</small>'+(p.id===1?'<small>'+scope+'</small>':'')+(edit?'<div class="row" style="margin-top:12px"><div>'+(p.id<2?'<span class="tag">Monthly plan</span>':btn('less','−','qty',p.id)+'　'+p.qty+'　'+btn('more','+','qty',p.id))+'</div>'+btn('remove','Remove','lite',p.id)+'</div>':'')+'</article>').join('')
 }
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><strong>'+b+'</strong></div>'
 function bill(r){return '<div class="bill">'+row('Subtotal',cash(r.subtotal))+row('Discount '+esc(r.coupon),'− '+cash(r.discount))+row('Net payable','<span class="big">'+cash(r.amount)+'</span>')+'</div>'}
@@ -97,13 +99,20 @@ function planComparison(){
  return offer+'<table class="compare" aria-label="Monthly plan comparison"><thead><tr><th scope="col">Plan features</th>'+headers.join('')+'</tr></thead><tbody>'+features.map((name,i)=>'<tr><th scope="row">'+name+'</th>'+cell(0,i<3)+cell(1,true)+'</tr>').join('')+'</tbody></table><div class="feature-key"><span class="included">✓</span> Included &nbsp; <span class="excluded">×</span> Not included</div>'
 }
 
+function trialCard(){
+ const benefits=['Shopify product management','Order verification, including customer details','Customer call recordings']
+ return '<div class="demo-book"><div class="trial-heading"><strong>Try the &#8377;5,000 plan</strong><b>2 days</b></div>'+
+   '<ul>'+benefits.map(text=>'<li><span aria-hidden="true">&#10003;</span>'+text+'</li>').join('')+'</ul>'+
+   '<button type="button" data-act="toggle" data-id="6" aria-pressed="'+!!cart[6]+'">'+(cart[6]?'Remove trial':'Book a 2-Day Trial &ndash; &#8377;299')+'</button>'+
+   '<p>One-time payment &middot; No coupons</p><p>After manual UPI verification, our team will contact you to arrange your trial start. Book separately. No monthly subscription or credit toward a plan.</p></div>'
+}
 function picker(){
  const cards=catalog.slice(2,6).map(p=>{
   const on=!!cart[p.id]
   return '<div class="choice '+(on?'chosen':'')+'"><button type="button" data-act="toggle" data-id="'+p.id+'" aria-pressed="'+on+'"><span class="tick" aria-hidden="true">'+(on?'✓':'+')+'</span><strong>'+p.name+'</strong><span class="rate">'+cash(p.unit).replace(/\.00$/,'')+' <small>/ '+p.period+'</small></span>'+'</button>'+
    (on?'<div class="stepper">'+btn('less','−','qty',p.id)+'<b>'+cart[p.id]+'</b>'+btn('more','+','qty',p.id)+'</div>':'')+'</div>'
  })
- return '<div class="demo-book"><button type="button" data-act="toggle" data-id="6" aria-pressed="'+!!cart[6]+'">'+(cart[6]?'Remove demo':'Book a Demo &ndash; &#8377;299')+'</button><p>One-time demo call and service walkthrough. Our team will contact you to arrange it after manual UPI verification. Book separately without coupons. This fee does not count toward a monthly plan or unlock paid services.</p></div><h2>Monthly management</h2><p>Choose one plan or skip to video services. Select again to remove.</p>'+planComparison()+'<h2>Video services</h2><p>Choose any combination. Video fees are one-time. Ad spend is separate.</p><div class="choices">'+cards.join('')+'</div>'
+ return trialCard()+'<h2>Monthly management</h2><p>Choose one plan or skip to video services. Select again to remove.</p>'+planComparison()+'<h2>Video services</h2><p>Choose any combination. Video fees are one-time. Ad spend is separate.</p><div class="choices">'+cards.join('')+'</div>'
 }
 let version=0
 let due=0, priceTimer
@@ -138,7 +147,7 @@ async function render(){
  const draft=$('#promo')?.value??promo
  quote=null
  const focus=document.activeElement?.dataset
- screen.innerHTML='<div class="service-box"><div class="label">01 Select services &nbsp; / &nbsp; 02 Pay via UPI &nbsp; / &nbsp; 03 Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><div '+(cart[6]?'hidden':'')+'><label for="promo">Coupon code</label><div class="coupon-box"><input id="promo" maxlength="30" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'<small>FIRST10 · 10% off<br>WELCOME500 · ₹500 off from ₹1,500<br>VIDEO20 · 20% off video services only</small></div><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
+ screen.innerHTML='<div class="service-box"><div class="label">Select services &nbsp; / &nbsp; Pay via UPI &nbsp; / &nbsp; Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><div '+(cart[6]?'hidden':'')+'><label for="promo">Coupon code</label><div class="coupon-box"><input id="promo" maxlength="30" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'<small>FIRST10 · 10% off<br>WELCOME500 · ₹500 off from ₹1,500<br>VIDEO20 · 20% off video services only</small></div><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
  screen.querySelectorAll('.qty').forEach(b=>b.setAttribute('aria-label',(b.dataset.act==='more'?'Increase ':'Decrease ')+catalog[b.dataset.id].name))
  if(focus?.act)screen.querySelector('[data-act="'+focus.act+'"][data-id="'+focus.id+'"]')?.focus({preventScroll:true})
  $('#promo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();screen.querySelector('[data-act=apply]').click()}}
@@ -163,18 +172,39 @@ async function order(r){
  const awaiting=r.status==='awaiting'&&!admin,review=admin&&r.status==='pending'
  const receipt=r.receipt_id?await call('receipt',{id:r.receipt_id}):null
  const title=r.status==='pending'&&!admin?'Payment submitted – awaiting verification':status[r.status]
- screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?'Reservation verified. Our team will contact you to arrange the walkthrough. ':'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':'Back to cart','lite wide')
+ screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?(isTrial(r)?'Trial verified. Our team will contact you to arrange the start of your two days. ':'Reservation verified. Our team will contact you to arrange the walkthrough. '):'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':'Back to cart','lite wide')
  const side=$('#side')
  if(awaiting){
  if(!merchantReady){side.innerHTML='Payments are paused until the merchant address is verified.'+btn('cancel','Cancel unpaid order','danger wide');return}
  const addr=UPI_ID
  const intent = 'upi://pay?pa=' + addr + '&pn=ClickXmedia&am=' + Number(r.amount).toFixed(2) + '&cu=INR&tr=' + r.id + '&tn=ClickXmedia%20' + r.id.slice(0,8)
  const qr=qrcode(0,'M');qr.addData(intent);qr.make()
- side.innerHTML='<div class="scan"><span class="tag">'+'Scan with your UPI app'+'</span><div class="big">'+cash(r.amount)+'</div>'+qr.createSvgTag(5,20)+'<strong>ClickXmedia</strong><small>'+esc(addr)+'</small><small>Order '+r.id+'</small>'+('<a class="primary wide" href="'+esc(intent)+'">Open UPI app</a>')+btn('copy','Copy UPI ID')+'</div><p>If the app does not open, scan the QR or copy the UPI ID. Confirm the recipient and exact amount in your app. Never share a PIN or OTP here.</p>'+btn('cancel','Cancel unpaid order','danger wide')
- $('#submit').innerHTML='<section><h2>Submit payment details</h2><small>After paying, enter your reference for manual bank verification. Do not pay twice.</small><form id="submitForm">'+field('customer','Full name')+field('mobile','Phone','tel')+field('utr','UTR / Transaction ID','text','required pattern="[a-zA-Z0-9]{6,35}" maxlength="35"')+field('paid','Payment date','date')+field('file','Optional proof · JPG, PNG or WebP up to 5 MB','file','accept="image/jpeg,image/png,image/webp"')+'<label>Notes<textarea name="notes" maxlength="2000"></textarea></label><button class="wide">Submit for verification</button></form></section>'
+ side.parentElement.prepend(side)
+ side.parentElement.classList.add('payment-steps')
+ side.innerHTML='<h2>Step 1 &middot; Pay via UPI</h2><div class="scan"><span class="tag">'+'Scan with your UPI app'+'</span><div class="big">'+cash(r.amount)+'</div>'+qr.createSvgTag(5,20)+'<strong>ClickXmedia</strong><small>'+esc(addr)+'</small><small>Order '+r.id+'</small>'+('<a class="primary wide" href="'+esc(intent)+'">Open UPI app</a>')+btn('copy','Copy UPI ID')+'</div><p>If the app does not open, scan the QR or copy the UPI ID. Confirm the recipient and exact amount in your app. Never share a PIN or OTP here.</p>'+btn('cancel','Cancel unpaid order','danger wide')
+ $('#submit').innerHTML='<section><h2>Step 2 &middot; Submit payment details</h2><small>After paying, enter your reference for manual bank verification. Do not pay twice.</small><form id="submitForm">'+field('customer','Full name')+field('mobile','Phone','tel')+field('utr','UTR / Transaction ID','text','required pattern="[a-zA-Z0-9]{6,35}" maxlength="35"')+field('paid','Payment date','date')+field('file','Optional proof · JPG, PNG or WebP up to 5 MB','file','accept="image/jpeg,image/png,image/webp"')+'<label>Notes<textarea name="notes" maxlength="2000"></textarea></label><button class="wide">Submit for verification</button></form><h3>Step 3 &middot; Manual verification</h3><p>Our team checks the bank credit. Check order history for the result.</p></section>'
+ const key='cx-upi-return:'+r.id
+ const note=document.createElement('div')
+ note.className='upi-next'
+ note.innerHTML='<p role="status"></p><button type="button" class="wide" aria-controls="submitForm">Go to payment details</button>'
+ side.querySelector('.scan').after(note)
+ const remind=()=>{
+   note.classList.add('returning')
+   note.querySelector('p').textContent='Complete payment in your UPI app, return here and submit your UTR/transaction reference and optional proof below.'
+   try{sessionStorage.setItem(key,'1')}catch{}
+ }
+ note.querySelector('p').textContent='After paying, return here to submit your UTR. Opening your app alone does not confirm payment.'
+ try{if(sessionStorage.getItem(key))remind()}catch{}
+ side.querySelectorAll('a[href]').forEach(link=>link.addEventListener('click',remind))
+ note.querySelector('button').onclick=()=>{
+   const title=$('#submit h2')
+   title.tabIndex=-1
+   title.focus({preventScroll:true})
+   title.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ }
  }else if(review){
  side.innerHTML='<h2>Verify bank credit</h2><p>Check the credited bank transaction independently. Screenshots alone are insufficient.</p><form id="reviewForm">'+field('bank_ref','Bank reference','text','')+field('credited','Amount credited (₹)','number','step="0.01"')+'<label>Message to customer (required)<textarea name="reason_in" required maxlength="500"></textarea></label><label><input type="checkbox" name="verified"> I matched the credit, amount and reference in the bank.</label><button class="wide" value="approve">Approve payment</button><button class="danger wide" value="reject">Reject payment</button></form>'
- }else side.innerHTML='<h2>'+status[r.status]+'</h2><p>'+({pending:'We will check the bank credit manually. Please do not pay again.',confirmed:'Bank credit verified. Your portal access is available.',rejected:'Contact support with this order ID before making another payment.',cancelled:'This order is closed. No payment is requested.',awaiting:'Waiting for the customer to submit a reference.'})[r.status]+'</p><a href="contact.html">Contact support</a>'
+ }else side.innerHTML='<h2>'+status[r.status]+'</h2><p>'+({pending:'We will check the bank credit manually. Please do not pay again.',confirmed:demoOrder(r)?'Bank credit verified.':'Bank credit verified. Your portal access is available.',rejected:'Contact support with this order ID before making another payment.',cancelled:'This order is closed. No payment is requested.',awaiting:'Waiting for the customer to submit a reference.'})[r.status]+'</p><a href="contact.html">Contact support</a>'
  if(!embedded)window.scrollTo(0,0)
 }
 async function refresh(){
@@ -203,7 +233,7 @@ async function run(fn){
    if(locked||selected)return
    if(act==='toggle'){
      if(i===6&&!cart[6]){
-       if(basket().length&&!confirm('Book the demo separately? This replaces your current selection and clears the coupon.'))return
+       if(basket().length&&!confirm('Book the trial separately? This replaces your current selection and clears the coupon.'))return
        cart={6:1};promo=$('#promo').value=''
      }else if(cart[6]&&i!==6){delete cart[6];cart[i]=1}
      else if(cart[i])delete cart[i]

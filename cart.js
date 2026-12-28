@@ -54,7 +54,7 @@ if(!embedded&&!document.body.classList.contains('cx')){
 function fail(e){$('#error').textContent=/duplicate|already been submitted/i.test(e.message)?'This UTR was already submitted. Check your order history.':e.message||'Unable to connect. Try again.'}
 async function call(op,data={}){
 
- if(op==='list')return api.api('/rest/v1/cart_orders?select=*&order=created_at.desc')
+ if(op==='list')return api.api('/rest/v1/cart_orders?select=*&order=created_at.desc'+(admin?'':'&customer_id=eq.'+encodeURIComponent(session.user.id)))
  if(op==='receipt')return (await api.api('/rest/v1/upi_payments?id=eq.'+data.id))[0]
  if(op==='proof'){
  const link=await api.api('/storage/v1/object/sign/payment-screenshots/'+data.path,{method:'POST',body:JSON.stringify({expiresIn:60})})
@@ -114,6 +114,32 @@ function picker(){
  })
  return trialCard()+'<h2>Monthly management</h2><p>Choose one plan or skip to video services. Select again to remove.</p>'+planComparison()+'<h2>Video services</h2><p>Choose any combination. Video fees are one-time. Ad spend is separate.</p><div class="choices">'+cards.join('')+'</div>'
 }
+let booking, eligibilityReady=false, exploring=false
+const booked=r=>r.customer_id===session.user.id && ['pending','confirmed'].includes(r.status)
+async function loadBooking(){
+ booking=rows.find(booked)
+ if(!booking){
+   const legacy=await api.api('/rest/v1/portal_payments?select=customer_id,status,service_name,amount&customer_id=eq.'+encodeURIComponent(session.user.id)+'&limit=1')
+   booking=legacy.find(booked)
+ }
+ eligibilityReady=true
+}
+function groupServices(){
+ if(!booking)return
+ const panel=document.createElement('section')
+ panel.className='booking-summary'
+ const names=booking.items?.map(item=>item.name).join(', ')||booking.service_name||'Service booking'
+ const unpaid=rows.find(r=>r.customer_id===session.user.id&&r.status==='awaiting')
+ panel.innerHTML='<small>Latest booking</small><h2>'+esc(names)+'</h2><div class="row"><strong>'+cash(booking.amount)+'</strong><span class="tag '+booking.status+'">'+(booking.status==='confirmed'?'Payment verified':'Awaiting verification')+'</span></div>'+
+   (unpaid?btn('view','Continue unpaid order ('+cash(unpaid.amount)+')','lite wide',unpaid.id):'')
+ const details=document.createElement('details')
+ details.className='explore-services'
+ details.open=exploring
+ details.innerHTML='<summary>Explore More Services</summary>'
+ details.append(screen.querySelector('.service-box'))
+ details.ontoggle=()=>{if(details.isConnected)exploring=details.open}
+ screen.replaceChildren(panel,details)
+}
 let version=0
 let due=0, priceTimer
 function syncPrice(result){
@@ -134,6 +160,9 @@ function checkExpiry(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due)checkExpiry()})
 async function render(){
+ if(!eligibilityReady||selected)return
+ const existing=screen.querySelector('.explore-services')
+ if(existing)exploring=existing.open
  const revision=++version
  $('#error').textContent=''
  if(performance.now()>=due){
@@ -148,6 +177,7 @@ async function render(){
  quote=null
  const focus=document.activeElement?.dataset
  screen.innerHTML='<div class="service-box"><div class="label">Select services &nbsp; / &nbsp; Pay via UPI &nbsp; / &nbsp; Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><div '+(cart[6]?'hidden':'')+'><label for="promo">Coupon code</label><div class="coupon-box"><input id="promo" maxlength="30" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'<small>FIRST10 · 10% off<br>WELCOME500 · ₹500 off from ₹1,500<br>VIDEO20 · 20% off video services only</small></div><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
+ groupServices()
  screen.querySelectorAll('.qty').forEach(b=>b.setAttribute('aria-label',(b.dataset.act==='more'?'Increase ':'Decrease ')+catalog[b.dataset.id].name))
  if(focus?.act)screen.querySelector('[data-act="'+focus.act+'"][data-id="'+focus.id+'"]')?.focus({preventScroll:true})
  $('#promo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();screen.querySelector('[data-act=apply]').click()}}
@@ -172,7 +202,7 @@ async function order(r){
  const awaiting=r.status==='awaiting'&&!admin,review=admin&&r.status==='pending'
  const receipt=r.receipt_id?await call('receipt',{id:r.receipt_id}):null
  const title=r.status==='pending'&&!admin?'Payment submitted – awaiting verification':status[r.status]
- screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?(isTrial(r)?'Trial verified. Our team will contact you to arrange the start of your two days. ':'Reservation verified. Our team will contact you to arrange the walkthrough. '):'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':'Back to cart','lite wide')
+ screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?(isTrial(r)?'Trial verified. Our team will contact you to arrange the start of your two days. ':'Reservation verified. Our team will contact you to arrange the walkthrough. '):'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':booked(r)?'Explore More Services':'Back to cart','lite wide')
  const side=$('#side')
  if(awaiting){
  if(!merchantReady){side.innerHTML='Payments are paused until the merchant address is verified.'+btn('cancel','Cancel unpaid order','danger wide');return}
@@ -218,7 +248,7 @@ async function refresh(){
  }
  }
  if(selected){const r=rows.find(r=>r.id===selected);if(!r)throw Error('Order unavailable for this account.');await order(r)}
- else if(!admin)await render()
+ else if(!admin){await loadBooking();await render()}
  else screen.innerHTML='<div class="row"><h1>UPI payments</h1>'+btn('refresh','Refresh')+'</div>'
 }
 async function run(fn){
@@ -249,14 +279,14 @@ async function run(fn){
  if(act==='logout'){await api.signOut();location.replace('admin.html');return}
  if(act==='view'){selected=id;await refresh();screen.scrollIntoView({block:'start'});return}
  if(act==='refresh')return refresh()
- if(act==='back'){selected=null;history.replaceState(null,'',location.pathname+(admin?'#review':embedded?'#payment-details':''));await refresh();screen.scrollIntoView({block:'start'});return}
+ if(act==='back'){if(!admin&&rows.some(r=>r.id===selected&&booked(r)))exploring=true;selected=null;history.replaceState(null,'',location.pathname+(admin?'#review':embedded?'#payment-details':''));await refresh();screen.scrollIntoView({block:'start'});return}
  if(act==='create'){
  if(!$('#agree').checked)throw Error('Please confirm the billing terms first.')
  if(!merchantReady)throw Error('Merchant verification required before payment.')
  if($('#promo').value.trim().toUpperCase()!==promo)throw Error('Apply or clear your coupon before continuing.')
  const token=localStorage.cxAttempt||crypto.randomUUID();localStorage.cxAttempt=token
  const r=await call('cart_create',{basket:basket(),promo,request_id_in:token,expected:quote.amount}).catch(async e=>{if(/total changed/i.test(e.message)){due=0;await render()}throw e})
- selected=r.id;cart={};promo='';save();await refresh();screen.scrollIntoView({block:'start'});return
+ exploring=false;selected=r.id;cart={};promo='';save();await refresh();screen.scrollIntoView({block:'start'});return
  }
  if(act==='copy'){await navigator.clipboard.writeText(UPI_ID);b.textContent='Copied ✓';return}
  if(act==='proof'){

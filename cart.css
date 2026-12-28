@@ -168,3 +168,11 @@ body:has(#portal-cart) :is(#cartoon-drop-layer,#toggle-drop-fx){display:none!imp
 .cx #submit h2{scroll-margin-top:100px}
 .cx #submit h3{font-size:17px;margin:20px 0 6px}
 @media(max-width:900px){.cx .split.payment-steps{display:block}}
+
+.cx .booking-summary{overflow-wrap:anywhere;margin-bottom:10px}
+.cx .booking-summary .wide{margin-top:14px}
+.cx .booking-summary .row{flex-wrap:wrap;gap:8px}
+.cx .explore-services{margin-bottom:18px}
+.cx .explore-services>summary{display:list-item;list-style-position:inside;cursor:pointer;border:1px solid #bfcef4;background:#eef4ff;color:#173caa;font-size:16px;font-weight:700;padding:15px;border-radius:14px}
+.cx .explore-services>summary:focus-visible{outline:3px solid #2045bb;outline-offset:2px}
+.cx .explore-services[open]>summary{margin-bottom:18px;background:#2045bb;color:white}

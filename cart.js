@@ -7,9 +7,8 @@ const catalog=['Shopify Management + Order Verification','Complete A-to-Z E-Comm
 const scope='Includes professional product photos, call recordings and a free custom domain. Videos and ad platform spend are separate.'
 let cart={},promo='',session,rows=[],quote,locked=false,attemptContacts=new Map(),attemptContactError=false,contactDraft={},selected=new URLSearchParams(location.search).get('order')
 try{cart=JSON.parse(localStorage.cxBasket||'{}')||{};promo=localStorage.cxPromo||''}catch{}
-const save=()=>{localStorage.cxBasket=JSON.stringify(cart);localStorage.cxPromo=promo;localStorage.removeItem('cxAttempt');count()}
+const save=()=>{localStorage.cxBasket=JSON.stringify(cart);localStorage.cxPromo=promo;localStorage.removeItem('cxAttempt')}
 const basket=()=>catalog.filter(p=>Number.isSafeInteger(cart[p.id])&&cart[p.id]>0).map(({id})=>({id,qty:cart[id]}))
-const count=()=>{if($('#cxCount'))$('#cxCount').textContent=basket().reduce((n,p)=>n+p.qty,0)}
 const btn=(act,label,cl='lite',id='')=>'<button type="button" class="'+cl+'" data-act="'+act+'" data-id="'+id+'">'+label+'</button>'
 const trialName='2-Day Shopify Product Management Trial'
 catalog.push({id:6,name:trialName,unit:299,period:'demo'})
@@ -47,7 +46,6 @@ function add(id){
 if(!embedded&&!document.body.classList.contains('cx')){
  if(document.querySelector('#payment-form'))return
  if(document.getElementById('payment-form'))return
- document.body.insertAdjacentHTML('beforeend','<a class="cx-cart" href="checkout.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h3l3 13h12l2-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="19" cy="20" r="1"/></svg>Cart <b id="cxCount"></b></a>');count()
  document.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b){add(+b.dataset.buy);b.textContent='Added ✓';setTimeout(()=>b.textContent='Add to Cart',1200)}})
  return
 }

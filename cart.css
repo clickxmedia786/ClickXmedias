@@ -149,3 +149,22 @@ body:has(#portal-cart) :is(#cartoon-drop-layer,#toggle-drop-fx){display:none!imp
 
 .cx .demo-book{border:1px solid #cad8ef;background:#f3f6fd;border-radius:12px;padding:14px;margin-bottom:22px}.cx .demo-book p{margin:9px 0 0}.cx .demo-book button{border-radius:7px;background:#2045bb;color:white;padding:10px 14px}.cx .demo-book button[aria-pressed=true]{background:#123078}
 .cx .compare button strong{white-space:nowrap}@media(max-width:380px){.cx .compare button strong{font-size:14px}.cx .compare button{padding-inline:1px}}
+
+.cx .trial-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#142349}
+.cx .trial-heading b{background:#dce8ff;color:#173caa;padding:4px 9px;border-radius:6px;font-size:13px}
+.cx .demo-book ul{list-style:none;padding:0;margin:12px 0;font-size:14px}
+.cx .demo-book li{display:flex;gap:8px;margin:5px 0;line-height:1.4}
+.cx .demo-book li span{color:#087344;font-weight:800}
+.cx .demo-book p{font-size:13px;line-height:1.45;color:#40506b}
+.cx .demo-book button+p{font-weight:700;color:#153aab}
+.cx .demo-book button{max-width:100%;white-space:normal}
+
+.cx .split.payment-steps{grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere}
+.cx .payment-steps .scan svg{height:auto;max-width:100%}
+.cx .payment-steps input,.cx .payment-steps textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.cx .upi-next{background:#edf3ff;color:#16376e;border:1px solid #cbdafa;border-radius:12px;padding:12px;margin:14px 0}
+.cx .upi-next p{margin:0 0 10px;color:inherit;font-size:15px;line-height:1.45}
+.cx .upi-next.returning{background:#fff4d9;color:#603900;border-color:#d79c30;font-weight:650}
+.cx #submit h2{scroll-margin-top:100px}
+.cx #submit h3{font-size:17px;margin:20px 0 6px}
+@media(max-width:900px){.cx .split.payment-steps{display:block}}

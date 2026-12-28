@@ -1,7 +1,7 @@
 (function () {
   const account = window.ClickXmediaAccount;
   const statusBox = document.getElementById("portal-status");
-  const paymentForm = document.getElementById("payment-form");
+
   const sheetsList = document.getElementById("sheets-list");
   const requestsList = document.getElementById("requests-list");
   const chatList = document.getElementById("chat-list");
@@ -130,7 +130,8 @@
     const status = payment ? statusLabel(payment.status) : "No payment submitted";
     setText("overview-status", status);
     renderPayment(payment);
-    await setupUPI(account,session,showPaymentSuccess,row=>{latestReceipt=row;renderPayment(row)});
+    setText("latest",status);
+    window.dispatchEvent(new CustomEvent("portal-ready",{detail:session}));
     const confirmed = payment && payment.status === "confirmed";
     document.getElementById("confirmed-content").hidden = !confirmed;
     document.getElementById("chat-locked").hidden = Boolean(confirmed);
@@ -369,6 +370,16 @@
     await Promise.all([loadRequests(), loadSheets(), loadChat()]);
   }
 
+  window.addEventListener("cart-receipt",async e=>{
+    latestReceipt=e.detail;
+    renderPayment(latestReceipt);
+    setText("latest",statusLabel(latestReceipt.status));
+    if(payment?.status!=="confirmed")setText("overview-status",statusLabel(latestReceipt.status));
+    if(latestReceipt.status==="confirmed" && payment?.status!=="confirmed"){
+      await loadPayment();
+      await Promise.all([loadSheets(),loadChat()]);
+    }
+  });
   window.addEventListener('focus', async()=>{
     if(!session || payment?.status==='confirmed') return
     try{

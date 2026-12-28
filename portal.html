@@ -76,55 +76,10 @@
             <button type="button" id="download-payment" class="btn btn-secondary btn-sm" disabled>Download payment details</button>
           </div>
           <div class="card">
-            <strong style="margin-right:12px" id="latest" class="status-badge"></strong><a class="cx-add" href="checkout.html">Open cart &amp; order history →</a><div style="margin-top:14px" id="payment-summary"></div>
+            <strong style="margin-right:12px" id="latest" class="status-badge"></strong><div style="margin-top:14px" id="payment-summary"></div>
             <p id="payment-rejection" class="payment-rejection" role="status"></p>
           </div>
-          <form id="payment-form" class="card stitch-form flex flex-col gap-gutter-lg">
-            <div>
-              <h3 id="payment-form-title" class="font-headline text-title-lg text-light-on-surface">Submit your payment details</h3>
-              <p class="muted-copy">Your details are private to your account and ClickXmedia admins.</p>
-            </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="payment-name">Full name</label>
-                <input id="payment-name" required maxlength="160" autocomplete="name" />
-              </div>
-              <div class="form-group">
-                <label for="payment-email">Email</label>
-                <input id="payment-email" readonly type="email" required autocomplete="email" />
-              </div>
-              <div class="form-group">
-                <label for="payment-phone">Phone number</label>
-                <input id="payment-phone" type="tel" required maxlength="40" autocomplete="tel" />
-              </div>
-              <div class="form-group full">
-                <label for="service">Service name</label><input id="service" readonly>
-              </div>
-              <div class="form-group">
-                <label for="payment-amount">Amount paid (₹)</label>
-                <input id="payment-amount" readonly type="number" min="0.01" step="0.01" required />
-              </div>
-              <div class="form-group">
-                <label for="payment-currency">Currency (ISO code)</label>
-                <input id="payment-currency" readonly required maxlength="3" value="INR" />
-              </div>
-              <div class="form-group">
-                <label for="payment-reference">UTR / Transaction ID</label>
-                <input id="payment-reference" required maxlength="160" />
-              </div>
-              <div class="form-group">
-                <label for="payment-date">Payment date</label>
-                <input id="payment-date" type="date" required />
-              </div>
-              <div class="form-group full">
-                <label for="proof">Payment screenshot (optional, JPG, PNG or WebP up to 5 MB)</label><input id="proof" type="file" accept="image/jpeg,image/png,image/webp"><label for="payment-notes">Notes (optional)</label>
-                <textarea id="payment-notes" maxlength="2000" rows="3"></textarea>
-              </div>
-            </div>
-            <div>
-              <button type="submit" id="payment-submit" class="btn btn-primary magnetic-btn">Submit for verification</button>
-            </div>
-          </form>
+          <div id="portal-cart" class="cx"><div id="error" role="alert"></div><div id="screen"></div><div id="history"></div></div>
         </section>
 
         <!-- Google Sheets -->
@@ -229,6 +184,5 @@
   <script src="stitch-effects.js"></script>
   <script src="app.js"></script>
   <script src="account.js"></script>
-  <script src="qr.js"></script><script src="merchant.js"></script><script src="upi.js"></script><script src="portal.js"></script>
-<script src="cart.js"></script><footer class="support-footer"><div><strong>ClickXmedia</strong><a href="index.html">Home</a><a href="services.html">Services</a><a href="admin.html">Company Login</a></div><div><strong>Customer support</strong><a href="contact.html">Contact us</a><a href="https://wa.me/917543013634">WhatsApp +91 75430 13634</a><a href="mailto:clickxmedia786@gmail.com">clickxmedia786@gmail.com</a></div><div><strong>Policies</strong><a href="policies.html#privacy">Privacy policy</a><a href="policies.html#returns">Returns, refunds &amp; cancellations</a><a href="policies.html#terms">Terms of service</a></div></footer></body>
+  <script src="qr.js"></script><script src="merchant.js"></script><script src="cart.js"></script><script src="portal.js"></script><footer class="support-footer"><div><strong>ClickXmedia</strong><a href="index.html">Home</a><a href="services.html">Services</a><a href="admin.html">Company Login</a></div><div><strong>Customer support</strong><a href="contact.html">Contact us</a><a href="https://wa.me/917543013634">WhatsApp +91 75430 13634</a><a href="mailto:clickxmedia786@gmail.com">clickxmedia786@gmail.com</a></div><div><strong>Policies</strong><a href="policies.html#privacy">Privacy policy</a><a href="policies.html#returns">Returns, refunds &amp; cancellations</a><a href="policies.html#terms">Terms of service</a></div></footer></body>
 </html>

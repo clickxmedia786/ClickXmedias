@@ -89,3 +89,38 @@
 #messages summary{cursor:pointer}
 #messages summary span:first-child{font-weight:700}
 @media(max-width:600px){.inbox-tools label{flex-basis:100%}#messages .contact-summary{display:grid;grid-template-columns:1fr auto;gap:6px}#messages summary span:last-child{grid-column:2;grid-row:1/3;align-self:center}}
+#portal-cart{min-width:0;border-radius:20px;padding:clamp(10px,2vw,24px);background:#eff5ff;overflow-wrap:anywhere}
+.cx #screen{scroll-margin-top:95px}
+.cx .service-box .label{margin:6px 0 18px}
+.cx .service-box :is(section,aside){animation:none;min-width:0;padding:clamp(15px,2vw,24px);border-radius:18px}
+.cx .service-box h2{font-size:21px;margin:0 0 5px}
+.cx .service-box p{font-size:14px;margin:0 0 14px}
+.cx .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cx .plans{margin-bottom:24px}
+.cx .choice{background:#f9fbff;border:1px solid #cbd6eb;border-radius:13px;display:flex;flex-direction:column}
+.cx .choice.chosen{border-color:#244fcf;box-shadow:inset 0 0 0 1px #244fcf;background:#edf3ff}
+.cx .choice button[data-act=toggle]{display:block;flex:1;text-align:left;background:transparent;color:#142349;padding:14px;position:relative;border-radius:12px;min-height:92px;white-space:normal}
+.cx .plans button[data-act=toggle]{min-height:184px}
+.cx .choice strong{display:block;padding-right:24px;line-height:1.35}
+.cx .choice .rate{display:block;color:#2143af;font-size:17px;margin-top:8px}
+.cx .plans .rate{font-size:22px;margin-bottom:8px}
+.cx .rate small{display:inline;font-size:12px}
+.cx .choice small{font-weight:400;line-height:1.45}
+.cx .tick{position:absolute;right:10px;top:13px;border-radius:50%;background:#dfe7fb;color:#183fa9;width:21px;height:21px;text-align:center;line-height:21px}
+.cx .chosen .tick{background:#2349cf;color:white}
+.cx .stepper{display:flex;gap:12px;align-items:center;padding:0 12px 12px}
+.cx .stepper button{background:white;border:1px solid #ced8ea;border-radius:8px;min-width:40px}
+.cx .service-box button:hover{transform:none;box-shadow:none}
+.cx .service-box button:focus-visible{outline:3px solid #dd7410;outline-offset:2px}
+.cx .coupon-box{display:flex;gap:8px;margin-bottom:12px}
+.cx .coupon-box #promo{margin:0;flex:1;border-radius:7px}
+.cx button[data-act=apply]{border-radius:7px;min-width:82px;padding:10px 16px}
+.cx #selection .row{font-size:14px;align-items:start;margin:12px 0;flex-wrap:nowrap}
+.cx #selection strong{white-space:nowrap}
+.cx #confirm{font-size:14px}
+.cx #totals{margin-top:14px}
+@media(max-width:960px){.cx .split{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:550px){.cx .choices{grid-template-columns:1fr}.cx .plans button[data-act=toggle]{min-height:140px}.cx .choice button[data-act=toggle]{min-height:78px}.cx .service-box .label{font-size:10px;letter-spacing:.04em}.cx .big{font-size:25px}}
+
+body:has(#portal-cart) :is(#cartoon-drop-layer,#toggle-drop-fx){display:none!important}
+.cx .choice button[data-act=toggle]{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px}

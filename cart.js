@@ -8,10 +8,14 @@ const scope='Includes professional product photos, call recordings and a free cu
 let cart={},promo='',session,rows=[],quote,locked=false,attemptContacts=new Map(),attemptContactError=false,contactDraft={},selected=new URLSearchParams(location.search).get('order')
 try{cart=JSON.parse(localStorage.cxBasket||'{}')||{};promo=localStorage.cxPromo||''}catch{}
 const save=()=>{localStorage.cxBasket=JSON.stringify(cart);localStorage.cxPromo=promo;localStorage.removeItem('cxAttempt')}
-const basket=()=>catalog.filter(p=>Number.isSafeInteger(cart[p.id])&&cart[p.id]>0).map(({id})=>({id,qty:cart[id]}))
+const basket=()=>catalog.filter(p=>!p.retired&&Number.isSafeInteger(cart[p.id])&&cart[p.id]>0).map(({id})=>({id,qty:cart[id]}))
 const btn=(act,label,cl='lite',id='')=>'<button type="button" class="'+cl+'" data-act="'+act+'" data-id="'+id+'">'+label+'</button>'
 const trialName='2-Day Shopify Product Management Trial'
-catalog.push({id:6,name:trialName,unit:299,period:'demo'})
+catalog.push({id:6,name:trialName,unit:299,period:'demo',retired:true},{id:7,name:'Custom Personal Website',unit:20000,period:'project',category:'web',scope:'Personal website tailored to your requirements (not Shopify). Free domain, checkout integration and lifetime bug/glitch fixing.'},{id:8,name:'Advanced Custom Web App / Multi-Vendor',unit:35000,period:'project',category:'web',scope:'Custom dashboard, user login, APIs and advanced business features. Lifetime bug/glitch fixing included.'})
+if(cart[6]){delete cart[6];save()}
+if(['FIRST10','WELCOME500','VIDEO20'].includes(promo)){promo='';save()}
+const couponSource=code=>({NEWYEAR2027:'Sales executive',GOAL2027:'Client referral'}[code]||'Legacy / other coupon')
+const couponMeta=r=>r.coupon?'<div class="coupon-meta">'+row('Coupon used',esc(r.coupon))+row('Code source',esc(couponSource(r.coupon)))+row('Discount',cash(r.discount))+'</div>':'<small>No coupon used</small>'
 const demoOrder=r=>r.items?.some(p=>p.id===6)
 const isTrial=r=>demoOrder(r)&&r.items[0].name===trialName
 const demoLabel=r=>demoOrder(r)?'<b>'+(isTrial(r)?trialName:'Demo booking')+' &middot; </b>':''
@@ -39,6 +43,7 @@ if(publicPrice){
  sync()
 }
 function add(id){
+ if(!catalog[id]||catalog[id].retired)return
  if(cart[6]){if(!confirm('Replace your trial selection with this service?'))return;delete cart[6]}
  if(id<2&&cart[1-id]){if(!confirm('Switch to '+catalog[id].name+'? This replaces your other monthly plan.'))return;delete cart[1-id]}
  cart[id]=id<2?1:(cart[id]||0)+1;save()
@@ -62,10 +67,10 @@ async function call(op,data={}){
  return Array.isArray(r)?r[0]:r
 }
 function lines(items,edit=false){
- return items.map(p=>'<article><div class="row"><strong>'+esc(p.name)+'</strong><b>'+cash(p.subtotal)+'</b></div><small>'+p.qty+' × '+cash(p.unit)+' / '+(p.id===6&&p.name===trialName?'trial':p.period)+(p.id>=2?' · One-time':' · One month')+'</small>'+(p.id===1?'<small>'+scope+'</small>':'')+(edit?'<div class="row" style="margin-top:12px"><div>'+(p.id<2?'<span class="tag">Monthly plan</span>':btn('less','−','qty',p.id)+'　'+p.qty+'　'+btn('more','+','qty',p.id))+'</div>'+btn('remove','Remove','lite',p.id)+'</div>':'')+'</article>').join('')
+ return items.map(p=>'<article><div class="row"><strong>'+esc(p.name)+'</strong><b>'+cash(p.subtotal)+'</b></div><small>'+p.qty+' × '+cash(p.unit)+' / '+(p.id===6&&p.name===trialName?'trial':p.period)+(p.id>=2?' · One-time':' · One month')+'</small>'+(p.id===1?'<small>'+scope+'</small>':catalog[p.id]?.scope?'<small>'+esc(catalog[p.id].scope)+'</small>':'')+(edit?'<div class="row" style="margin-top:12px"><div>'+(p.id<2?'<span class="tag">Monthly plan</span>':btn('less','−','qty',p.id)+'　'+p.qty+'　'+btn('more','+','qty',p.id))+'</div>'+btn('remove','Remove','lite',p.id)+'</div>':'')+'</article>').join('')
 }
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><strong>'+b+'</strong></div>'
-function bill(r){return '<div class="bill">'+row('Subtotal',cash(r.subtotal))+row('Discount '+esc(r.coupon),'− '+cash(r.discount))+row('Net payable','<span class="big">'+cash(r.amount)+'</span>')+'</div>'}
+function bill(r){return '<div class="bill">'+row('Subtotal',cash(r.subtotal))+(r.coupon?row('Discount ('+esc(r.coupon)+')','- '+cash(r.discount)):'')+row('Net payable','<span class="big">'+cash(r.amount)+'</span>')+'</div>'}
 const attemptStatus=r=>['awaiting','cancelled'].includes(r.status)
 function attemptContact(r){
  const c=attemptContacts.get(r.id)
@@ -75,7 +80,7 @@ function historyList(){
  if(admin){
    $('#history').hidden=!!selected
    const queue=rows.filter(r=>r.status==='pending')
-   const group=(title,list)=>'<section class="pay-list"><h2>'+title+' ('+list.length+')</h2>'+list.map(r=>'<article><div>'+demoLabel(r)+'<b>'+cash(r.amount)+'</b><small>'+new Date(r.created_at).toLocaleDateString('en-IN')+' | Order #'+esc(r.id.slice(-8))+'</small>'+(r.transaction_id?'<small>UTR '+esc(r.transaction_id)+'</small>':'')+(attemptStatus(r)?attemptContact(r):'')+'</div><span class="tag '+esc(r.status)+'">'+status[r.status]+'</span>'+btn('view',r.status==='pending'?'Review payment':'Details',r.status==='pending'?'primary':'lite',r.id)+'</article>').join('')+(list.length?'':'<p>No payments here.</p>')+'</section>'
+   const group=(title,list)=>'<section class="pay-list"><h2>'+title+' ('+list.length+')</h2>'+list.map(r=>'<article><div>'+demoLabel(r)+'<b>'+cash(r.amount)+'</b><small>'+new Date(r.created_at).toLocaleDateString('en-IN')+' | Order #'+esc(r.id.slice(-8))+'</small>'+(r.transaction_id?'<small>UTR '+esc(r.transaction_id)+'</small>':'')+(r.coupon?'<small class="coupon-attribution">'+esc(r.coupon)+' &middot; '+esc(couponSource(r.coupon))+' &middot; Saved '+cash(r.discount)+'</small>':'<small>No coupon used</small>')+(attemptStatus(r)?attemptContact(r):'')+'</div><span class="tag '+esc(r.status)+'">'+status[r.status]+'</span>'+btn('view',r.status==='pending'?'Review payment':'Details',r.status==='pending'?'primary':'lite',r.id)+'</article>').join('')+(list.length?'':'<p>No payments here.</p>')+'</section>'
    $('#history').innerHTML=group('Needs verification',queue)+(attemptContactError?'<p>Could not load checkout contacts. Refresh to retry.</p>':'')+group('Incomplete &amp; cancelled payments',rows.filter(attemptStatus))+group('Other orders',rows.filter(r=>r.status!=='pending'&&!attemptStatus(r)))
    return
  }
@@ -110,12 +115,12 @@ function trialCard(){
    '<p>One-time payment &middot; No coupons</p><p>After manual UPI verification, our team will contact you to arrange your trial start. Book separately. No monthly subscription or credit toward a plan.</p></div>'
 }
 function picker(){
- const cards=catalog.slice(2,6).map(p=>{
+ const card=p=>{
   const on=!!cart[p.id]
-  return '<div class="choice '+(on?'chosen':'')+'"><button type="button" data-act="toggle" data-id="'+p.id+'" aria-pressed="'+on+'"><span class="tick" aria-hidden="true">'+(on?'✓':'+')+'</span><strong>'+p.name+'</strong><span class="rate">'+cash(p.unit).replace(/\.00$/,'')+' <small>/ '+p.period+'</small></span>'+'</button>'+
+  return '<div class="choice '+(on?'chosen':'')+'"><button type="button" data-act="toggle" data-id="'+p.id+'" aria-pressed="'+on+'"><span class="tick" aria-hidden="true">'+(on?'✓':'+')+'</span><strong>'+p.name+'</strong><span class="rate">'+cash(p.unit).replace(/\.00$/,'')+' <small>'+ (p.category==='web'?'one-time':'/ '+p.period)+'</small></span>'+'</button>'+(p.scope?'<p class="web-scope">'+esc(p.scope)+'</p>':'')+
    (on?'<div class="stepper">'+btn('less','−','qty',p.id)+'<b>'+cart[p.id]+'</b>'+btn('more','+','qty',p.id)+'</div>':'')+'</div>'
- })
- return trialCard()+'<h2>Monthly management</h2><p>Choose one plan or skip to video services. Select again to remove.</p>'+planComparison()+'<h2>Video services</h2><p>Choose any combination. Video fees are one-time. Ad spend is separate.</p><div class="choices">'+cards.join('')+'</div>'
+ }
+ return '<h2>Monthly management</h2><p>Choose one plan or skip to one-time services. Select again to remove.</p>'+planComparison()+'<h2>Web development services <span class="new-service">NEW</span></h2><p>Choose a custom website or web application. One-time project fees.</p><div class="choices web-choices">'+catalog.filter(p=>p.category==='web').map(card).join('')+'</div><p class="web-note">Lifetime maintenance covers bug fixes and glitches only. New features, redesigns and scope expansions are billed separately. Project timelines and payment terms are finalized upon confirmation.</p><h2>Video services</h2><p>Choose any combination. Video fees are one-time. Ad spend is separate.</p><div class="choices">'+catalog.slice(2,6).map(card).join('')+'</div>'
 }
 let booking, eligibilityReady=false, exploring=false
 const booked=r=>r.customer_id===session.user.id && ['pending','confirmed'].includes(r.status)
@@ -177,11 +182,12 @@ async function render(){
  const list=basket(),items=list.map(({id,qty})=>({...catalog[id],qty,subtotal:catalog[id].unit*qty}))
  const sub=items.reduce((n,x)=>n+x.subtotal,0)
  const draft=$('#promo')?.value??promo
+ const couponOpen=!!promo||!!screen.querySelector('.coupon-disclosure[open]')
  contactDraft.name=$('#attempt-name')?.value??contactDraft.name??session.user.user_metadata?.full_name??''
  contactDraft.phone=$('#attempt-phone')?.value??contactDraft.phone??session.user.phone??''
  quote=null
  const focus=document.activeElement?.dataset
- screen.innerHTML='<div class="service-box"><div class="label">Select services &nbsp; / &nbsp; Pay via UPI &nbsp; / &nbsp; Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><div '+(cart[6]?'hidden':'')+'><label for="promo">Coupon code</label><div class="coupon-box"><input id="promo" maxlength="30" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'<small>FIRST10 · 10% off<br>WELCOME500 · ₹500 off from ₹1,500<br>VIDEO20 · 20% off video services only</small></div><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
+ screen.innerHTML='<div class="service-box"><div class="label">Select services &nbsp; / &nbsp; Pay via UPI &nbsp; / &nbsp; Submit UTR</div><div class="split"><section>'+picker()+'</section><aside><h2>Order summary</h2><div id="selection">'+(items.length?items.map(p=>row(p.name+' × '+p.qty,cash(p.subtotal))).join(''):'<p>Select a service to begin.</p>')+'</div><details class="coupon-disclosure" '+(couponOpen?'open':'')+'><summary>Have a coupon or referral code?</summary><label for="promo" class="coupon-label">Enter your code</label><div class="coupon-box"><input id="promo" maxlength="30" autocomplete="off" placeholder="Enter code" value="'+esc(draft)+'">'+btn('apply','Apply','apply-code')+'</div>'+(promo?btn('clear','Remove '+esc(promo)):'')+'</details><div id="totals" aria-live="polite">'+row('Subtotal',cash(sub))+(list.length?'<small>Checking price…</small>':'')+'</div><div id="confirm"></div></aside></div></div>'
  groupServices()
  screen.querySelectorAll('.qty').forEach(b=>b.setAttribute('aria-label',(b.dataset.act==='more'?'Increase ':'Decrease ')+catalog[b.dataset.id].name))
  if(focus?.act)screen.querySelector('[data-act="'+focus.act+'"][data-id="'+focus.id+'"]')?.focus({preventScroll:true})
@@ -207,7 +213,7 @@ async function order(r){
  const awaiting=r.status==='awaiting'&&!admin,review=admin&&r.status==='pending'
  const receipt=r.receipt_id?await call('receipt',{id:r.receipt_id}):null
  const title=r.status==='pending'&&!admin?'Payment submitted – awaiting verification':status[r.status]
- screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?(isTrial(r)?'Trial verified. Our team will contact you to arrange the start of your two days. ':'Reservation verified. Our team will contact you to arrange the walkthrough. '):'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(admin&&attemptStatus(r)?'<hr><h2>Checkout contact</h2>'+attemptContact(r)+'<p>Awaiting means payment has not been submitted; it does not prove whether the UPI transfer succeeded.</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':booked(r)?'Explore More Services':'Back to cart','lite wide')
+ screen.innerHTML='<div class="label">Order · '+r.id+'</div><h1>'+demoLabel(r)+title+'</h1>'+(demoOrder(r)&&!admin?'<p>'+(r.status==='confirmed'?(isTrial(r)?'Trial verified. Our team will contact you to arrange the start of your two days. ':'Reservation verified. Our team will contact you to arrange the walkthrough. '):'')+'<a href="portal.html#customer-requests">Contact support</a></p>':'')+'<div class="split"><div><section><h2>Order details</h2>'+lines(r.items)+bill(r)+(admin?couponMeta(r):'')+'<small>One payment only. No automatic debit.</small>'+(receipt?'<hr><h2>Payment reference</h2>'+row('UTR',esc(r.transaction_id))+row('Paid on',esc(receipt.paid_at))+ '<hr><h2>Customer details</h2>'+row('Customer',esc(receipt.full_name))+row('Email',esc(receipt.email))+row('Phone',esc(receipt.phone))+'<p>'+esc(receipt.customer_notes)+'</p>':'')+(admin&&attemptStatus(r)?'<hr><h2>Checkout contact</h2>'+attemptContact(r)+'<p>Awaiting means payment has not been submitted; it does not prove whether the UPI transfer succeeded.</p>':'')+(r.reason?'<p>Review note · '+esc(r.reason)+'</p>':'')+(r.verified_at?'<p>Verified '+new Date(r.verified_at).toLocaleString()+'</p>':'')+(r.proof?btn('proof','View private proof')+'<div id="photo"></div>':'')+'</section><div id="submit"></div></div><aside id="side"></aside></div>'+btn('back',admin?'All orders':booked(r)?'Explore More Services':'Back to cart','lite wide')
  const side=$('#side')
  if(awaiting){
  if(!merchantReady){side.innerHTML='Payments are paused until the merchant address is verified.'+btn('cancel','Cancel unpaid order','danger wide');return}
@@ -272,6 +278,7 @@ async function run(fn){
  const {act,id}=b.dataset,i=+id
  if(['toggle','more','less','apply','clear','retry'].includes(act)){
    if(locked||selected)return
+   if(['toggle','more','less'].includes(act)&&(!catalog[i]||catalog[i].retired))return
    if(act==='toggle'){
      if(i===6&&!cart[6]){
        if(basket().length&&!confirm('Book the trial separately? This replaces your current selection and clears the coupon.'))return

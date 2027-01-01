@@ -71,10 +71,6 @@ async function setupUPI(account,session,success,receipt){
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(singleRecipient);report($('copy'),'✓ Copied');setTimeout(()=>$('copy').textContent='Copy UPI ID',1600)}catch{report($('feedback'),'Select and copy the UPI ID above.',true)}}
  panel.onclick=e=>{const a=e.target.closest('a,button');if(a&&motion)a.animate([{boxShadow:'0 0 0 0 #345aff55'},{boxShadow:'0 0 0 12px transparent'}],400)}
  panel.inert=true;$('payment-submit').disabled=true
- account.api('/rest/v1/coupons?select=code,type,value&active=eq.true').then(rows=>rows.forEach(c=>{
- const b=document.createElement('button');b.type='button';b.textContent=c.code+' · '+(c.type==='flat'?'₹'+c.value:c.value+'%')
- b.onclick=()=>{$('code').value=c.code;update(c.code,true)};$('offers').append(b)
- })).catch(()=>report($('feedback'),'Coupons unavailable. Check Supabase setup.',true))
  function status(t){$('latest').textContent=$('overview-status').textContent=t}
  status($('overview-status').textContent)
  async function refresh(){

@@ -43,15 +43,47 @@ if(publicPrice){
  sync()
 }
 function add(id){
- if(!catalog[id]||catalog[id].retired)return
- if(cart[6]){if(!confirm('Replace your trial selection with this service?'))return;delete cart[6]}
- if(id<2&&cart[1-id]){if(!confirm('Switch to '+catalog[id].name+'? This replaces your other monthly plan.'))return;delete cart[1-id]}
- cart[id]=id<2?1:(cart[id]||0)+1;save()
+ if(!Number.isInteger(id)||!catalog[id]||catalog[id].retired)return false
+ const next={...cart}
+ if(next[6]){if(!confirm('Replace your trial selection with this service?'))return false;delete next[6]}
+ if(id<2&&next[1-id]){if(!confirm('Switch to '+catalog[id].name+'? This replaces your other monthly plan.'))return false;delete next[1-id]}
+ next[id]=id<2?1:(next[id]||0)+1
+ const previous=cart
+ cart=next
+ try{save()}catch(error){cart=previous;throw error}
+ return true
 }
 if(!embedded&&!document.body.classList.contains('cx')){
- if(document.querySelector('#payment-form'))return
  if(document.getElementById('payment-form'))return
- document.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b){add(+b.dataset.buy);b.textContent='Added ✓';setTimeout(()=>b.textContent='Add to Cart',1200)}})
+ let noticeTimer
+ const feedback=new WeakMap()
+ function selectionNotice(message){
+   let notice=document.getElementById('cx-cart-notice')
+   if(!notice){
+     notice=document.createElement('div');notice.id='cx-cart-notice'
+     notice.setAttribute('role','status');notice.setAttribute('aria-live','polite')
+     notice.className='cx-cart-notice';document.body.append(notice)
+   }
+   clearTimeout(noticeTimer);notice.hidden=false;notice.textContent=message
+   noticeTimer=setTimeout(()=>{notice.hidden=true;notice.textContent=''},4500)
+ }
+ document.addEventListener('click',e=>{
+   const b=e.target.closest('[data-buy]');if(!b)return
+   let accepted=false
+   try{accepted=add(+b.dataset.buy)}catch{
+     e.preventDefault();selectionNotice('Could not save your selection. Please try again.');return
+   }
+   if(!accepted){
+     e.preventDefault();selectionNotice('Your previous plan is unchanged.');return
+   }
+   // Links continue to Customer Login only after an accepted and saved selection.
+   if(b.matches('a[href]'))return
+   const prior=feedback.get(b)
+   if(prior)clearTimeout(prior.timer)
+   const label=prior?.label??b.textContent
+   b.textContent='Added ✓'
+   feedback.set(b,{label,timer:setTimeout(()=>{b.textContent=label;feedback.delete(b)},1200)})
+ })
  return
 }
 function fail(e){$('#error').textContent=/duplicate|already been submitted/i.test(e.message)?'This UTR was already submitted. Check your order history.':e.message||'Unable to connect. Try again.'}

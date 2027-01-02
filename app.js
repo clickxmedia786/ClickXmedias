@@ -149,20 +149,67 @@
     }
   }
 
-  async function insertSupabaseSubmission(payload) {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/contact_submissions`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal"
-      },
-      body: JSON.stringify(payload)
-    });
+  const CONTACT_RETRY_KEY = "cxContactRetryV2";
+  let contactRetry = null;
 
-    if (!response.ok) {
-      throw new Error(`Supabase insert failed: ${response.status}`);
+  function contactRequestId() {
+    if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  // Keep the same UUID for an unchanged enquiry if the first response is lost.
+  // Persist only an opaque request ID and digest, never form contents, in this tab.
+  async function contactSubmissionId(payload) {
+    const serialized = JSON.stringify(payload);
+    let signature = null;
+    if (window.crypto?.subtle && typeof TextEncoder !== "undefined") {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
+      signature = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    }
+    if (contactRetry?.serialized === serialized) return contactRetry.id;
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(CONTACT_RETRY_KEY) || "null"); } catch { /* optional storage */ }
+    const reusable = signature && saved?.signature === signature &&
+      Date.now() - saved.at < 24 * 60 * 60 * 1000 &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved.id);
+    const id = reusable ? saved.id : contactRequestId();
+    contactRetry = { serialized, id };
+    if (signature) {
+      try { sessionStorage.setItem(CONTACT_RETRY_KEY, JSON.stringify({ signature, id, at: Date.now() })); } catch { /* optional storage */ }
+    }
+    return id;
+  }
+
+  function clearContactRetry() {
+    contactRetry = null;
+    try { sessionStorage.removeItem(CONTACT_RETRY_KEY); } catch { /* optional storage */ }
+  }
+
+  async function insertSupabaseSubmission(payload, submissionId, websiteExtra) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_contact_enquiry`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ submission_id: submissionId, payload, website_extra: websiteExtra }),
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        const error = new Error(`Supabase insert failed: ${response.status}`);
+        error.httpStatus = response.status;
+        throw error;
+      }
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
@@ -181,11 +228,11 @@
       });
 
     const textFields = [
-      { id: "name", label: "Name" },
-      { id: "businessName", label: "Brand / Business name" },
-      { id: "email", label: "Email" },
-      { id: "phone", label: "Phone number" },
-      { id: "message", label: "Message" }
+      { id: "name", label: "Name", max: 120 },
+      { id: "businessName", label: "Brand / Business name", max: 180 },
+      { id: "email", label: "Email", max: 254 },
+      { id: "phone", label: "Phone number", max: 32 },
+      { id: "message", label: "Message", max: 4000 }
     ];
 
     function clearErrors() {
@@ -206,8 +253,11 @@
       if (errorEl) errorEl.textContent = message;
     }
 
+    let contactSending = false;
+    let contactSaved = false;
     contactForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (contactSending || contactSaved) return;
       clearErrors();
       if (statusBox) {
         statusBox.innerHTML = "";
@@ -216,13 +266,19 @@
       let hasError = false;
       const values = {};
 
-      textFields.forEach(({ id, label }) => {
+      textFields.forEach(({ id, label, max }) => {
         const input = document.getElementById(id);
         const val = input ? input.value.trim() : "";
         values[id] = val;
 
         if (!val) {
           setFieldError(id, `${label} is required.`);
+          hasError = true;
+        } else if (val.length > max) {
+          setFieldError(id, `${label} must be ${max} characters or fewer.`);
+          hasError = true;
+        } else if ((id === "name" || id === "businessName") && /[\x00-\x1f\x7f]/.test(val)) {
+          setFieldError(id, `Please enter a valid ${label.toLowerCase()}.`);
           hasError = true;
         }
       });
@@ -232,7 +288,8 @@
         hasError = true;
       }
 
-      if (values.phone && values.phone.replace(/\D/g, "").length < 7) {
+      const phoneDigits = values.phone.replace(/\D/g, "").length;
+      if (values.phone && (!/^\+?[0-9(). \t-]+$/.test(values.phone) || phoneDigits < 7 || phoneDigits > 15)) {
         setFieldError("phone", "Please enter a valid phone number.");
         hasError = true;
       }
@@ -258,27 +315,62 @@
       }
 
       const submitBtn = contactForm.querySelector('button[type="submit"]');
+      const payload = {
+        name: values.name,
+        business_name: values.businessName,
+        email: values.email,
+        phone: values.phone,
+        services: selectedServices,
+        message: values.message,
+        online_selling_status: document.getElementById("cxmStoreStatus")?.value.trim() || null,
+        business_type: document.getElementById("cxmBusinessType")?.value.trim() || null,
+        store_url: document.getElementById("cxmStoreUrl")?.value.trim() || null
+      };
+      const websiteExtra = document.getElementById("cxmWebsiteExtra")?.value || "";
+      contactSending = true;
       if (submitBtn) submitBtn.disabled = true;
+      if (statusBox) {
+        statusBox.innerHTML = '<div class="alert" role="status">Sending your enquiry…</div>';
+      }
 
+      // Only the database request determines success. Analytics and animation
+      // must never report a failed enquiry after the database has accepted it.
       try {
-        await insertSupabaseSubmission({
-          name: values.name,
-          business_name: values.businessName,
-          email: values.email,
-          phone: values.phone,
-          services: selectedServices,
-          message: values.message,
-          online_selling_status: document.getElementById("cxmStoreStatus")?.value.trim() || null,
-          business_type: document.getElementById("cxmBusinessType")?.value.trim() || null,
-          store_url: document.getElementById("cxmStoreUrl")?.value.trim() || null
-        });
-        if (typeof fbq === "function") fbq("track", "Lead");
-        contactForm.reset();
+        const submissionId = await contactSubmissionId(payload);
+        await insertSupabaseSubmission(payload, submissionId, websiteExtra);
+      } catch (error) {
+        console.error("Contact form submission could not be confirmed.", error);
         if (statusBox) {
-          statusBox.innerHTML =
-            '<div class="alert alert-success" role="status"><strong>Thank you!</strong> Your inquiry has been sent. We will be in touch soon.</div>';
+          const notice = document.createElement("div");
+          notice.className = "alert alert-error";
+          notice.setAttribute("role", "alert");
+          notice.textContent = error.httpStatus === 429
+            ? "You've sent several enquiries recently. Please wait before trying again."
+            : error.httpStatus === 400
+              ? "Please check your details and try again."
+              : "We could not confirm your enquiry was received. Please try again; unchanged details will not create a duplicate.";
+          statusBox.replaceChildren(notice);
         }
-        const popup = document.createElement("dialog");
+        contactSending = false;
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+
+      contactSaved = true;
+      contactSending = false;
+      clearContactRetry();
+      if (statusBox) {
+        statusBox.innerHTML = '<div class="alert alert-success" role="status"><strong>Thank you!</strong> Your inquiry has been sent. We will be in touch soon.</div>';
+      }
+      try { contactForm.reset(); } catch (error) { console.warn("Contact form reset unavailable", error); }
+      try {
+        if (typeof fbq === "function") Promise.resolve(fbq("track", "Lead")).catch(error => console.warn("Lead tracking unavailable", error));
+      } catch (error) { console.warn("Lead tracking unavailable", error); }
+
+      // A saved enquiry stays saved even if the browser cannot show a popup or FX.
+      let popup;
+      try {
+        popup = document.createElement("dialog");
         popup.setAttribute("aria-labelledby", "contact-success-title");
         popup.style.cssText = "box-sizing:border-box;width:min(440px, calc(100% - 32px));border:0;border-radius:16px;padding:32px;box-shadow:0 16px 48px #0004;text-align:center;font:inherit;color:#17172a;background:white";
         popup.innerHTML = '<h2 id="contact-success-title">Thank you!</h2><p>Your inquiry has been sent. We will be in touch soon.</p><button type="button" style="background:#4c59d9;color:white;border:0;border-radius:8px;padding:10px 28px;cursor:pointer;font:inherit">OK</button>';
@@ -287,22 +379,26 @@
         popup.querySelector("button").addEventListener("click", () => window.location.assign("/"));
         if (typeof popup.showModal === "function") {
           popup.showModal();
-          popup.style.overflow = "visible";
-          if (typeof window.launchPartyPopper === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            try { window.launchPartyPopper(popup); } catch (error) { console.warn("Party effect unavailable", error); }
-          }
         } else {
           window.alert("Thank you! Your inquiry has been sent. We will be in touch soon.");
           window.location.assign("/");
+          return;
         }
       } catch (error) {
-        console.error("Contact form submission failed.", error);
+        console.warn("Contact success popup unavailable", error);
+        popup?.remove();
         if (statusBox) {
-          statusBox.innerHTML =
-            '<div class="alert alert-error" role="alert">Your message could not be sent right now. Please try again later.</div>';
+          const home = document.createElement("a");
+          home.href = "/";
+          home.className = "block mt-2 underline text-light-primary";
+          home.textContent = "Return to homepage";
+          statusBox.appendChild(home);
         }
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+      popup.style.overflow = "visible";
+      if (typeof window.launchPartyPopper === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        try { window.launchPartyPopper(popup); } catch (error) { console.warn("Party effect unavailable", error); }
       }
     });
   }

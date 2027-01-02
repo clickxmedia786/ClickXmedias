@@ -14,6 +14,7 @@
   let requests = [];
   let selectedPayment = null;
   let selectedConversation = null;
+  let detailVersion = 0;
   let activeTab = "pending";
 
   function node(tag, className, text) {
@@ -95,6 +96,7 @@
     }else{
       document.getElementById("customer-search").value="";
       detailPanel.hidden=chatPanel.hidden=true;
+      detailVersion++;
     }
     setTab(tab);
     document.getElementById("customer-tabs").scrollIntoView({block:"nearest"});
@@ -138,11 +140,19 @@
     card.append(node("p", "muted-copy", `Reference: ${payment.transaction_id} · Paid: ${payment.paid_at}`));
     const actions = node("div", "inline-actions");
     actions.appendChild(button("View details", "btn btn-secondary btn-sm", () => openCustomer(payment.customer_id, payment.transaction_id)));
-    if (payment.status === "pending") {
-      const confirmButton = button("Confirm & copy email", "btn btn-primary btn-sm", () =>
-        confirmPayment(payment, confirmButton, false)
-      );
-      actions.appendChild(confirmButton);
+    if (["pending", "rejected"].includes(payment.status)) {
+      actions.appendChild(button("Review legacy payment", "btn btn-primary btn-sm", async () => {
+        try {
+          await openCustomer(payment.customer_id, payment.transaction_id);
+          if (selectedPayment?.customer_id === payment.customer_id &&
+              selectedPayment?.transaction_id === payment.transaction_id && !detailPanel.hidden) {
+            document.getElementById("legacy-bank-review")?.scrollIntoView({ block: "start" });
+            document.getElementById("legacy-bank-reference")?.focus({ preventScroll: true });
+          }
+        } catch (error) {
+          showMessage(error.message, "error");
+        }
+      }));
     }
     if (payment.status === "confirmed") {
       actions.appendChild(button("Open chat", "btn btn-primary btn-sm", () => {
@@ -270,71 +280,172 @@
     await navigator.clipboard.writeText(formatEmail(verifiedPayment, sheets));
   }
 
-  async function confirmPayment(payment, confirmButton, openDetailsAfter) {
-    confirmButton.disabled = true;
-    const verifiedAt = new Date().toISOString();
-    let paymentVerified = false;
+  async function reviewLegacyPayment(payment, approve, bankReference, creditedAmount, bankChecked, reason, feedback) {
+    // The RPC locks the record, checks the original snapshot and validates bank
+    // evidence independently of the browser. No direct legacy writes remain.
+    const review = await account.api("/rest/v1/rpc/legacy_payment_review", {
+      method: "POST",
+      body: JSON.stringify({
+        customer_id_in: payment.customer_id,
+        expected_status: payment.status,
+        expected_reference: payment.transaction_id,
+        expected_updated_at: payment.updated_at,
+        approve_in: approve,
+        bank_ref_in: bankReference || null,
+        credited_in: creditedAmount,
+        bank_checked_in: bankChecked,
+        reason_in: reason || null
+      })
+    });
+    if (!review || review.status !== (approve ? "confirmed" : "rejected")) {
+      throw new Error("The review response was unexpected. Refresh before reviewing again.");
+    }
+
     let clipboardError = null;
-    try {
-      const query = new URLSearchParams({
-        customer_id: `eq.${payment.customer_id}`,
-        status: "eq." + payment.status, transaction_id: "eq." + payment.transaction_id, updated_at: "eq." + payment.updated_at,
-        select: "customer_id"
-      });
-      const changed = await account.api(`/rest/v1/customer_payments?${query}`, {
-        method: "PATCH",
-        headers: { Prefer: "return=representation" },
-        body: JSON.stringify({
-          status: "confirmed",
-          rejection_reason: null,
-          verified_at: verifiedAt,
-          verified_by: session.user.id
-        })
-      });
-      if (!changed.length) throw new Error("This payment was already processed. Refresh the customer list.");
-      paymentVerified = true;
+    if (approve) {
       try {
-        await copyConfirmationEmail(payment, verifiedAt);
+        await copyConfirmationEmail(payment, review.verified_at);
       } catch (error) {
         clipboardError = error;
       }
+    }
 
-      try {
-        await loadData();
-      } catch (error) {
-        showMessage(`Payment verified, but the customer list could not be refreshed: ${error.message}`, "warning");
-        return;
-      }
-
-      if (openDetailsAfter || clipboardError) {
-        try {
-          await openCustomer(payment.customer_id, payment.transaction_id);
-        } catch (error) {
-          const detail = clipboardError
-            ? `The email format could not be copied (${clipboardError.message}), and the preview could not be loaded (${error.message}).`
-            : `The email preview could not be loaded: ${error.message}`;
-          showMessage(`Payment verified. ${detail}`, "warning");
-          return;
-        }
-      }
-
-      if (clipboardError) {
-        showMessage("Payment verified, but the confirmation email could not be copied. The email preview is open so you can copy it manually.", "warning");
-      } else {
-        showMessage("Payment verified. The confirmation email format was copied to your clipboard; paste it into your email app to send manually.", "success");
+    // A failure to refresh or copy an email must not tell the admin that
+    // a completed bank review failed, or invite a second approval.
+    try {
+      await loadData();
+      if (selectedPayment?.customer_id === payment.customer_id &&
+          selectedPayment?.transaction_id === payment.transaction_id && !detailPanel.hidden) {
+        await openCustomer(payment.customer_id, payment.transaction_id);
       }
     } catch (error) {
-      showMessage(paymentVerified
-        ? `Payment verified, but a follow-up action failed: ${error.message}`
-        : error.message, paymentVerified ? "warning" : "error");
-    } finally {
-      confirmButton.disabled = false;
+      feedback.textContent = "Payment review saved. Refresh the dashboard before doing another review.";
+      showMessage("Payment review saved, but the dashboard could not be refreshed: " + error.message, "warning");
+      return;
     }
+
+    if (!approve) {
+      showMessage("Payment rejected. If the customer already transferred funds, reconcile the bank credit before requesting another payment.", "success");
+    } else if (clipboardError) {
+      showMessage("Payment verified, but the confirmation email could not be copied. Use the email preview in payment details.", "warning");
+    } else {
+      showMessage("Payment verified. The confirmation email format was copied to your clipboard; paste it into your email app to send manually.", "success");
+    }
+  }
+
+  function legacyReviewPanel(payment) {
+    const section = node("section", "card flex flex-col gap-3");
+    section.id = "legacy-bank-review";
+    section.setAttribute("aria-labelledby", "legacy-bank-review-title");
+    const heading = node("h3", "font-headline text-title-lg", "Verify legacy bank credit");
+    heading.id = "legacy-bank-review-title";
+    section.append(
+      heading,
+      node("p", "muted-copy", "Open the company bank or UPI statement and match the actual credited transaction reference and amount. A customer screenshot alone is not proof of receipt."),
+      node("p", "font-semibold", `Recorded payment: ${payment.currency} ${Number(payment.amount).toFixed(2)} · Reference: ${payment.transaction_id}`)
+    );
+
+    const approvalForm = node("form", "stitch-form flex flex-col gap-gutter-sm");
+    const referenceGroup = node("div", "form-group");
+    const referenceLabel = node("label", "", "Bank transaction reference / UTR");
+    referenceLabel.htmlFor = "legacy-bank-reference";
+    const bankReference = document.createElement("input");
+    bankReference.id = "legacy-bank-reference";
+    bankReference.type = "text";
+    bankReference.required = true;
+    bankReference.maxLength = 160;
+    bankReference.autocomplete = "off";
+    bankReference.placeholder = "Enter the reference from your bank statement";
+    referenceGroup.append(referenceLabel, bankReference);
+
+    const amountGroup = node("div", "form-group");
+    const amountLabel = node("label", "", `Amount credited (${payment.currency})`);
+    amountLabel.htmlFor = "legacy-credited-amount";
+    const amount = document.createElement("input");
+    amount.id = "legacy-credited-amount";
+    amount.type = "number";
+    amount.required = true;
+    amount.min = "0.01";
+    amount.step = "0.01";
+    amount.inputMode = "decimal";
+    amount.placeholder = "Enter the exact amount received";
+    amountGroup.append(amountLabel, amount);
+
+    const checkedLabel = node("label", "flex items-start gap-2");
+    const checked = document.createElement("input");
+    checked.id = "legacy-bank-checked";
+    checked.type = "checkbox";
+    checked.required = true;
+    checkedLabel.append(checked, node("span", "", "I matched the bank account credit, reference and amount."));
+    const approveButton = node("button", "btn btn-primary self-start", "Verify & copy email");
+    approveButton.type = "submit";
+    approvalForm.append(referenceGroup, amountGroup, checkedLabel, approveButton);
+
+    const feedback = node("p", "muted-copy");
+    feedback.setAttribute("role", "alert");
+    const rejectionForm = node("form", "stitch-form flex flex-col gap-gutter-sm");
+    const reasonGroup = node("div", "form-group");
+    const reasonLabel = node("label", "", "Rejection reason");
+    reasonLabel.htmlFor = "legacy-rejection-reason";
+    const rejectReason = document.createElement("textarea");
+    rejectReason.id = "legacy-rejection-reason";
+    rejectReason.placeholder = "Required if rejecting this payment";
+    rejectReason.maxLength = 1000;
+    rejectReason.required = true;
+    rejectReason.className = "rejection-input";
+    reasonGroup.append(reasonLabel, rejectReason);
+    const rejectButton = node("button", "btn btn-secondary self-start", "Reject payment");
+    rejectButton.type = "submit";
+    rejectionForm.append(reasonGroup, rejectButton);
+
+    let reviewing = false;
+    const setBusy = (busy) => {
+      reviewing = busy;
+      approveButton.disabled = rejectButton.disabled = busy;
+    };
+    async function runReview(approve) {
+      if (reviewing) return;
+      feedback.textContent = "";
+      if (approve && (!checked.checked ||
+          bankReference.value.trim().toUpperCase() !== String(payment.transaction_id).trim().toUpperCase() ||
+          Number(amount.value) !== Number(payment.amount))) {
+        feedback.textContent = "Bank reference and credited amount must match this payment exactly. Confirm that you checked the bank statement.";
+        return;
+      }
+      const reason = rejectReason.value.trim();
+      if (!approve && !reason) {
+        feedback.textContent = "Enter a rejection reason before rejecting this payment.";
+        rejectReason.focus();
+        return;
+      }
+      setBusy(true);
+      try {
+        await reviewLegacyPayment(payment, approve, approve ? bankReference.value.trim() : null,
+          approve ? Number(amount.value) : null, approve && checked.checked, approve ? null : reason, feedback);
+        // Keep controls disabled after a successful review, even if a follow-up
+        // refresh failed. The stale snapshot cannot be approved a second time.
+      } catch (error) {
+        feedback.textContent = error.message;
+        setBusy(false);
+      }
+    }
+    approvalForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      runReview(true);
+    });
+    rejectionForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      runReview(false);
+    });
+
+    section.append(approvalForm, feedback, node("hr", ""), rejectionForm);
+    return section;
   }
 
   async function openCustomer(customerId, reference) {
     selectedPayment = [...legacyPayments, ...payments].find(row => row.customer_id === customerId && row.transaction_id === reference);
     if (!selectedPayment) return;
+    const version = ++detailVersion;
     detailPanel.textContent = "";
     detailPanel.hidden = false;
     chatPanel.hidden = true;
@@ -342,7 +453,7 @@
     const heading = node("div", "section-heading-row");
     heading.append(node("div", "", ""));
     heading.firstChild.append(node("span", `status-badge status-${payment.status}`, payment.status), node("h2", "", payment.full_name));
-    heading.appendChild(button("Close details", "btn btn-secondary btn-sm", () => { detailPanel.hidden = true; }));
+    heading.appendChild(button("Close details", "btn btn-secondary btn-sm", () => { detailVersion++; detailPanel.hidden = true; }));
     detailPanel.appendChild(heading);
     const other = [...legacyPayments,...payments].find(row=>row.customer_id===customerId && row.transaction_id!==reference);
     if(other) detailPanel.appendChild(button("View "+other.status+" payment · "+other.transaction_id,"btn btn-secondary btn-sm",()=>openCustomer(customerId,other.transaction_id)));
@@ -364,6 +475,9 @@
       fields.appendChild(block);
     });
     detailPanel.appendChild(fields);
+    if (["pending", "rejected"].includes(payment.status)) {
+      detailPanel.appendChild(legacyReviewPanel(payment));
+    }
 
     const notesForm = node("form", "admin-note-form card");
     notesForm.appendChild(node("h3", "", "Private admin notes"));
@@ -378,6 +492,7 @@
       limit: "1"
     });
     const noteRows = await account.api(`/rest/v1/customer_payment_admin_notes?${notesQuery}`);
+    if (version !== detailVersion) return;
     notes.value = noteRows[0] ? noteRows[0].notes : "";
     const saveNotes = node("button", "btn btn-secondary btn-sm", "Save private note");
     saveNotes.type = "submit";
@@ -452,51 +567,9 @@
     detailPanel.appendChild(sheetsSection);
     await loadSheets(payment.customer_id, sheetList);
 
+    if (version !== detailVersion) return;
     const actions = node("div", "inline-actions admin-payment-actions");
-    if (payment.status !== "confirmed") {
-      const confirmButton = button("Confirm & copy email", "btn btn-primary", () =>
-        confirmPayment(payment, confirmButton, true)
-      );
-      actions.appendChild(confirmButton);
-
-      const rejectReason = document.createElement("textarea");
-      rejectReason.placeholder = "Rejection reason (required)";
-      rejectReason.maxLength = 1000;
-      rejectReason.required = true;
-      rejectReason.className = "rejection-input";
-      actions.appendChild(rejectReason);
-      actions.appendChild(button("Reject payment", "btn btn-secondary", async () => {
-        const reason = rejectReason.value.trim();
-        if (!reason) {
-          showMessage("Enter a rejection reason before rejecting this payment.", "error");
-          rejectReason.focus();
-          return;
-        }
-        try {
-          const query = new URLSearchParams({
-            customer_id: `eq.${payment.customer_id}`,
-            status: "eq." + payment.status, transaction_id: "eq." + payment.transaction_id, updated_at: "eq." + payment.updated_at,
-            select: "customer_id"
-          });
-          const changed = await account.api(`/rest/v1/customer_payments?${query}`, {
-            method: "PATCH",
-            headers: { Prefer: "return=representation" },
-            body: JSON.stringify({
-              status: "rejected",
-              rejection_reason: reason,
-              verified_at: null,
-              verified_by: null
-            })
-          });
-          if (!changed.length) throw new Error("This payment was already processed. Refresh the customer list.");
-          showMessage("Payment rejected. The customer can correct and resubmit their details.", "success");
-          await loadData();
-          await openCustomer(payment.customer_id, payment.transaction_id);
-        } catch (error) {
-          showMessage(error.message, "error");
-        }
-      }));
-    } else {
+    if (payment.status === "confirmed") {
       const mail = document.createElement("textarea");
       mail.id = "email-preview";
       mail.className = "email-preview";
@@ -507,6 +580,7 @@
           customer_id: `eq.${payment.customer_id}`
         })}`
       ));
+      if (version !== detailVersion) return;
       actions.append(node("p", "muted-copy", "Copy format for manual email. This does not send an email."));
       actions.append(mail, button("Copy Email Format", "btn btn-primary", copyPreview));
     }
@@ -514,6 +588,7 @@
   }
 
   async function openConversation(payment) {
+    detailVersion++;
     selectedConversation = payment;
     detailPanel.hidden = true;
     chatPanel.hidden = false;

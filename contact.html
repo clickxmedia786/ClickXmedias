@@ -98,31 +98,35 @@ fbq('track','PageView');
         </div>
 
         <div class="spotlight-card p-gutter-lg md:p-gutter-xl rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
-          <div id="form-status"></div>
+          <div id="form-status" aria-live="polite"></div>
 
           <form id="contact-form" class="stitch-form flex flex-col gap-gutter-lg" novalidate>
+            <div hidden aria-hidden="true">
+              <label for="cxmWebsiteExtra">Leave this field empty</label>
+              <input id="cxmWebsiteExtra" name="contact_reference_confirmation" type="text" tabindex="-1" autocomplete="off" />
+            </div>
             <div class="form-grid">
               <div class="form-group">
                 <label for="name">Name <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="name" name="name" type="text" required autocomplete="name" />
+                <input id="name" name="name" type="text" required maxlength="120" autocomplete="name" />
                 <span id="name-error" class="field-error" aria-live="polite"></span>
               </div>
 
               <div class="form-group">
                 <label for="businessName">Brand / Business name <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="businessName" name="businessName" type="text" required autocomplete="organization" />
+                <input id="businessName" name="businessName" type="text" required maxlength="180" autocomplete="organization" />
                 <span id="businessName-error" class="field-error" aria-live="polite"></span>
               </div>
 
               <div class="form-group">
                 <label for="email">Email <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="email" name="email" type="email" required autocomplete="email" />
+                <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" />
                 <span id="email-error" class="field-error" aria-live="polite"></span>
               </div>
 
               <div class="form-group">
                 <label for="phone">Phone number <span class="required-mark" aria-hidden="true">*</span></label>
-                <input id="phone" name="phone" type="tel" required autocomplete="tel" />
+                <input id="phone" name="phone" type="tel" required maxlength="32" autocomplete="tel" />
                 <span id="phone-error" class="field-error" aria-live="polite"></span>
               </div>
 
@@ -171,7 +175,7 @@ fbq('track','PageView');
 
               <div class="form-group full">
                 <label for="message">Message <span class="required-mark" aria-hidden="true">*</span></label>
-                <textarea id="message" name="message" rows="5" required placeholder="Tell us about your store and what you need help with..."></textarea>
+                <textarea id="message" name="message" rows="5" required maxlength="4000" placeholder="Tell us about your store and what you need help with..."></textarea>
                 <span id="message-error" class="field-error" aria-live="polite"></span>
               </div>
             </div>
@@ -232,7 +236,7 @@ fbq('track','PageView');
 
     <div class="form-group full">
       <label for="cxmStoreUrl">Website / online store link</label>
-      <input id="cxmStoreUrl" type="url"
+      <input id="cxmStoreUrl" type="url" maxlength="2048"
         placeholder="https://yourstore.com" autocomplete="url">
       <small>Required if you already sell online; otherwise optional.</small>
     </div>
@@ -262,7 +266,7 @@ fbq('track','PageView');
           ? value : 'https://' + value);
         if (!['http:', 'https:'].includes(parsed.protocol) ||
             !parsed.hostname.includes('.') || parsed.username ||
-            parsed.password) throw new Error('Invalid URL');
+            parsed.password || parsed.href.length > 2048) throw new Error('Invalid URL');
         url.value = parsed.href;
       } catch {
         url.setCustomValidity('Please enter a valid website or store URL.');
